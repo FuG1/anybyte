@@ -8954,3 +8954,18 @@ strong {
     color: #667e9f;
   }
 }
+
+.github-repository-picker {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 20px 0;
+}
+.github-repository-picker > label { font-weight: 600; font-size: 13px; }
+.github-repository-picker select { width: 100%; min-width: 0; }
+.github-repository-picker > .hint { margin: 0; }
+.github-repository-actions { display: flex; flex-wrap: wrap; gap: 14px 22px; }
+.github-profile-repositories { margin-top: 24px; }
+.github-profile-repositories > h3 { font-size: 16px; }
+.github-profile-repositories > .button { max-width: 100%; white-space: normal; text-align: center; }
+.repository-url { overflow-wrap: anywhere; word-break: break-word; }

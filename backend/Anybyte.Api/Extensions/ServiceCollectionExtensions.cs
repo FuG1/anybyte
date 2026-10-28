@@ -1,4 +1,5 @@
 using Anybyte.BackgroundServices;
+using Anybyte.Configuration;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.DataProtection;
@@ -21,6 +22,7 @@ public static class ServiceCollectionExtensions
             options.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(new { error = "Проверьте обязательные поля, допустимые значения и ограничения длины." });
         });
         services.AddHttpContextAccessor();
+        services.Configure<GitHubOptions>(configuration.GetSection("GitHub"));
         services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 21 * 1024 * 1024);
         services.AddDbContext<AppDb>(options =>
         {
@@ -62,6 +64,12 @@ public static class ServiceCollectionExtensions
             client.Timeout = TimeSpan.FromSeconds(45);
         });
         services.AddHttpClient();
+        services.AddHttpClient("github-oauth", client =>
+        {
+            client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddScoped<IGitHubTokenService, GitHubTokenService>();
         services.AddScoped<IAccessService, AccessService>();
         services.AddScoped<IProjectMapper, ProjectMapper>();
         services.AddScoped<IProjectAssetService, ProjectAssetService>();

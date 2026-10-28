@@ -45,6 +45,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { api, post, put } from "./api";
+import { GitHubConnection } from "./GitHubConnection";
 import { useApp } from "./App";
 import type {
   Project,
@@ -602,75 +603,11 @@ export function ProfilePage() {
               </Button>
             </form>
           </section>
-          <section className="form-section github-section">
-            <div className="github-section-heading">
-              <Github size={29} />
-              <div>
-                <h2>GitHub для продавцов</h2>
-                <p>Для покупки аккаунт GitHub не требуется.</p>
-              </div>
-              {u.githubLinked && <CheckCircle2 size={22} className="green" />}
-            </div>
-            {u.githubLinked ? (
-              <div className="connected-source">
-                <Check size={17} />
-                <span>
-                  {u.githubLogin}
-                  {u.demoGitHub
-                    ? " · демонстрационная привязка"
-                    : " · подключён"}
-                </span>
-              </div>
-            ) : (
-              <p className="muted">
-                Свяжите GitHub, чтобы публиковать проекты. Доступ к приватному
-                коду предоставляется отдельно через GitHub App на выбранные
-                репозитории.
-              </p>
-            )}
-            {session.githubConfigured ? (
-              <a className="button dark" href="/api/github/start">
-                <Github size={17} />
-                {u.githubLinked ? "Обновить привязку" : "Привязать GitHub"}
-              </a>
-            ) : (
-              <div className="notice">
-                <InfoIcon />
-                <p>
-                  Ключи GitHub App не настроены. Настройка описана в README
-                  проекта.
-                </p>
-              </div>
-            )}
-            {session.demo && !u.githubLinked && (
-              <Button
-                variant="secondary"
-                onClick={async () => {
-                  try {
-                    await post("/github/demo-link");
-                    await refresh();
-                    toast("Добавлена демонстрационная привязка GitHub");
-                  } catch (e) {
-                    toast((e as Error).message);
-                  }
-                }}
-              >
-                Попробовать демо-привязку <ArrowRight size={15} />
-              </Button>
-            )}
-            <p className="hint">
-              <Lock size={13} />
-              Токены хранятся на сервере в зашифрованном виде и не передаются
-              браузеру.
-            </p>
-          </section>
+          <GitHubConnection />
         </div>
       </div>
     </div>
   );
-}
-function InfoIcon() {
-  return <Shield size={18} />;
 }
 export function PublicProfile() {
   const { id } = useParams();

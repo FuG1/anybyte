@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -32,6 +37,8 @@ import {
   Info,
 } from "lucide-react";
 import { api, post, put, upload } from "./api";
+import { GitHubRepositoryPicker } from "./GitHubRepositoryPicker";
+import { githubRepositoryUrl } from "./github";
 import { useApp } from "./App";
 import type { Project, Audit } from "./types";
 import { money, date, categories, stages } from "./types";
@@ -228,13 +235,13 @@ export function ProjectPage() {
                 <p className="prose">{p.dependencies}</p>
                 {p.repository && (
                   <a
-                    className="text-link"
-                    href={"https://github.com/" + p.repository}
+                    className="text-link repository-url"
+                    href={githubRepositoryUrl(p.repository)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     <Github size={17} />
-                    {p.repository}
+                    {githubRepositoryUrl(p.repository)}
                     <ArrowUpRight size={16} />
                   </a>
                 )}
@@ -486,10 +493,13 @@ export function Editor() {
   const { id } = useParams();
   const { session, version, toast } = useApp();
   const nav = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedRepository = githubRepositoryUrl(
+    searchParams.get("repository"),
+  );
   const [p, setP] = useState<Project>(),
     [form, setForm] = useState<ListingForm>(defaults),
-    [repo, setRepo] = useState(""),
-    [repos, setRepos] = useState<{ name: string; private: boolean }[]>([]),
+    [repo, setRepo] = useState(requestedRepository),
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
     [sourceTab, setSourceTab] = useState("github"),
@@ -498,10 +508,25 @@ export function Editor() {
     [loading, setLoading] = useState(!!id);
   const change = <K extends keyof ListingForm>(key: K, value: ListingForm[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
+  const selectRepository = (url: string) => {
+    setRepo(url);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (url) next.set("repository", url);
+        else next.delete("repository");
+        return next;
+      },
+      { replace: true },
+    );
+  };
   useEffect(() => {
-    if (id)
-      api<Project>("/projects/" + id)
+    if (id && p?.id !== id) {
+      const controller = new AbortController();
+      setLoading(true);
+      api<Project>("/projects/" + id, { signal: controller.signal })
         .then((project) => {
+          if (controller.signal.aborted) return;
           if (project.sellerId !== session.user?.id)
             throw new Error("Редактировать проект может только владелец");
           setP(project);
@@ -520,11 +545,21 @@ export function Editor() {
             screenshots: project.screenshots,
             demoUrl: project.demoUrl || "",
           });
-          setRepo(project.repository || "");
+          setRepo(
+            requestedRepository || githubRepositoryUrl(project.repository),
+          );
+          setSourceTab(project.source === "zip" ? "zip" : "github");
+          setLoading(false);
         })
-        .catch((e) => setError(e.message))
-        .finally(() => setLoading(false));
-  }, [id]);
+        .catch((e) => {
+          if (!controller.signal.aborted) {
+            setError(e.message);
+            setLoading(false);
+          }
+        });
+      return () => controller.abort();
+    }
+  }, [id, p?.id, session.user?.id, requestedRepository]);
   useEffect(() => {
     if (p?.id)
       api("/dashboard")
@@ -537,7 +572,11 @@ export function Editor() {
     if (p) return p;
     const draft = await post<Project>("/projects", {
       ...form,
-      title: form.title || "Новый проект",
+      title:
+        form.title ||
+        (sourceTab === "github" && githubRepositoryUrl(repo)
+          ? repo.split("/").filter(Boolean).pop()
+          : "Новый проект"),
       tagline: form.tagline || "Описание нового программного проекта",
       description:
         form.description ||
@@ -560,6 +599,8 @@ export function Editor() {
   }
   const sourceUpdate = (project: Project) => {
     setP(project);
+    setRepo(githubRepositoryUrl(project.repository));
+    nav("/projects/" + project.id + "/edit", { replace: true });
     toast("Источник подключён. Языки и стек обновлены.");
   };
   const save = async (submit: boolean) => {
@@ -661,6 +702,10 @@ export function Editor() {
                     <input
                       value={repo}
                       onChange={(e) => setRepo(e.target.value)}
+                      onBlur={() => {
+                        const url = githubRepositoryUrl(repo);
+                        if (url) selectRepository(url);
+                      }}
                       placeholder="https://github.com/you/project"
                     />
                     <Button
@@ -673,7 +718,7 @@ export function Editor() {
                           sourceUpdate(
                             await post(
                               "/projects/" + draft.id + "/repository",
-                              { repository: repo, private: false },
+                              { repository: repo },
                             ),
                           );
                           if (!form.title)
@@ -692,34 +737,11 @@ export function Editor() {
                   Для приватных репозиториев установите GitHub App только на
                   выбранные проекты с read-only доступом к Contents и Metadata.
                 </p>
-                {session.githubConfigured && (
-                  <button
-                    type="button"
-                    className="text-link"
-                    onClick={() =>
-                      void action("repos", async () =>
-                        setRepos(await api("/github/repositories")),
-                      )
-                    }
-                  >
-                    Выбрать из доступных репозиториев <ChevronRight size={14} />
-                  </button>
-                )}
-                {repos.length > 0 && (
-                  <select
-                    aria-label="Доступные репозитории"
-                    onChange={(e) => setRepo(e.target.value)}
-                    value={repo}
-                  >
-                    <option value="">Выберите репозиторий</option>
-                    {repos.map((r) => (
-                      <option key={r.name} value={r.name}>
-                        {r.private ? "🔒 " : ""}
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                <GitHubRepositoryPicker
+                  value={repo}
+                  onChange={selectRepository}
+                  disabled={!!busy}
+                />
                 {session.demo && (
                   <div className="demo-source">
                     <span>
@@ -788,11 +810,21 @@ export function Editor() {
                 <CheckCircle2 size={19} />
                 <div>
                   <strong>
-                    {p.source === "demo"
-                      ? "Демонстрационный источник"
-                      : p.source === "zip"
-                        ? "ZIP-архив подключён"
-                        : p.repository}
+                    {p.source === "demo" ? (
+                      "Демонстрационный источник"
+                    ) : p.source === "zip" ? (
+                      "ZIP-архив подключён"
+                    ) : (
+                      <a
+                        className="text-link repository-url"
+                        href={githubRepositoryUrl(p.repository)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {githubRepositoryUrl(p.repository)}{" "}
+                        <ExternalLink size={15} />
+                      </a>
+                    )}
                   </strong>
                   <span>
                     {p.source === "demo"

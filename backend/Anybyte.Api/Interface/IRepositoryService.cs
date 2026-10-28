@@ -3,8 +3,7 @@ using System.Text.Json;
 namespace Anybyte.Interface;
 public interface IRepositoryService
 {
-    string Protect(string token);
-    HttpClient Client(User user);
+    Task<HttpClient> CreateClientAsync(User user, CancellationToken ct = default);
     Task<JsonElement> Get(
         HttpClient http,
         string path,

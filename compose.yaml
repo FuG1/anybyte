@@ -27,6 +27,7 @@ services:
       GitHub__ClientId: ${GITHUB_CLIENT_ID:-}
       GitHub__ClientSecret: ${GITHUB_CLIENT_SECRET:-}
       GitHub__CallbackUrl: ${GITHUB_CALLBACK_URL:-https://localhost/api/github/callback}
+      GitHub__AppSlug: ${GITHUB_APP_SLUG:-}
       AI__Enabled: ${AI_ENABLED:-false}
       AI__ApiKey: ${AI_API_KEY:-}
       AI__Model: ${AI_MODEL:-}

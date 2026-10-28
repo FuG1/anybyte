@@ -73,6 +73,12 @@ $missing = Request $anonymous GET '/does-not-exist' $null 404
 Assert (-not [string]::IsNullOrWhiteSpace($missing.error)) 'Unknown API route returns JSON rather than the SPA'
 $spa = Invoke-WebRequest "$BaseUrl/catalog" -WebSession $anonymous.web -SkipHttpErrorCheck
 Assert ($spa.StatusCode -eq 200 -and $spa.Headers.'Content-Type' -match 'text/html') 'React deep link is served by the MVC fallback'
+$scriptPath = [regex]::Match($spa.Content, '<script[^>]+src="([^"]+\.js)"').Groups[1].Value
+Assert (-not [string]::IsNullOrEmpty($scriptPath)) 'SPA HTML references a JavaScript build'
+$scriptResponse = Invoke-WebRequest "$BaseUrl$scriptPath" -SkipHttpErrorCheck
+Assert ($scriptResponse.StatusCode -eq 200 -and $scriptResponse.Headers.'Content-Type' -match '(java|ecma)script') 'SPA fallback does not intercept JavaScript assets'
+$missingAsset = Invoke-WebRequest "$BaseUrl/assets/missing-bundle.js" -SkipHttpErrorCheck
+Assert ($missingAsset.StatusCode -eq 404) 'Missing static assets return 404 rather than HTML'
 $response = Invoke-WebRequest "$BaseUrl/api/auth/logout" -Method POST -WebSession $buyer.web -SkipHttpErrorCheck
 Assert ($response.StatusCode -eq 400) 'Mutations require a CSRF token'
 $null = Request $buyer GET '/admin' $null 403

@@ -1,18 +1,15 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Anybyte.Servises;
-public class RepositoryService(IHttpClientFactory factory, IDataProtectionProvider protection) : IRepositoryService
+public class RepositoryService(IHttpClientFactory factory, IGitHubTokenService tokens) : IRepositoryService
 {
-    readonly IDataProtector protector = protection.CreateProtector("anybyte.github-token.v1");
-    public string Protect(string token) => protector.Protect(token);
-    public HttpClient Client(User user)
+    public async Task<HttpClient> CreateClientAsync(User user, CancellationToken ct = default)
     {
+        var token = await tokens.GetAccessTokenAsync(user, ct);
         var http = factory.CreateClient("github");
-        if (user.ProtectedToken != null)
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", protector.Unprotect(user.ProtectedToken));
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return http;
     }
 
@@ -29,11 +26,30 @@ public class RepositoryService(IHttpClientFactory factory, IDataProtectionProvid
         string path,
         CancellationToken ct = default)
     {
-        using var response = await http.GetAsync("https://api.github.com/" + path, ct);
-        if (!response.IsSuccessStatusCode)
-            throw new ApiException(400, response.StatusCode == System.Net.HttpStatusCode.NotFound ? "Репозиторий недоступен. Проверьте установку GitHub App и доступ." : "GitHub отклонил запрос. Проверьте разрешения или повторно привяжите аккаунт.");
-        var body = await response.Content.ReadAsStringAsync(ct);
-        return JsonDocument.Parse(body).RootElement.Clone();
+        try
+        {
+            using var response = await http.GetAsync("https://api.github.com/" + path, ct);
+            EnsureSuccess(response);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            return json.RootElement.Clone();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException || ex is OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            throw new ApiException(502, "Не удалось получить данные GitHub. Повторите попытку позже.");
+        }
+    }
+
+    private static void EnsureSuccess(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode) return;
+        throw new ApiException((int)response.StatusCode switch { 401 => 409, 403 => 403, 404 => 404, 429 => 429, _ => 502 },
+            (int)response.StatusCode switch
+            {
+                401 => "Доступ GitHub отозван или истёк. Обновите привязку в профиле.",
+                403 or 429 => "GitHub ограничил запрос: проверьте разрешения приложения и лимит API.",
+                404 => "Репозиторий недоступен. Установите GitHub App на этот репозиторий и проверьте права доступа.",
+                _ => "GitHub временно недоступен. Повторите попытку позже."
+            });
     }
 
     public async Task Connect(
@@ -45,9 +61,9 @@ public class RepositoryService(IHttpClientFactory factory, IDataProtectionProvid
         if (user.GitHubId == null || user.ProtectedToken == null)
             throw new ApiException(400, "Для настоящего репозитория привяжите GitHub");
         var repo = Normalize(input);
-        using var http = Client(user);
+        using var http = await CreateClientAsync(user, ct);
         var data = await Get(http, $"repos/{repo}", ct);
-        if (!data.TryGetProperty("permissions", out var permissions) || (!permissions.GetProperty("push").GetBoolean() && !permissions.GetProperty("admin").GetBoolean()))
+        if (!GitHubService.CanSell(data))
             throw new ApiException(403, "Нужен доступ владельца или разработчика к репозиторию");
         var branch = data.GetProperty("default_branch").GetString()!;
         var commit = await Get(http, $"repos/{repo}/commits/{Uri.EscapeDataString(branch)}", ct);
@@ -68,13 +84,13 @@ public class RepositoryService(IHttpClientFactory factory, IDataProtectionProvid
         User user,
         CancellationToken ct)
     {
-        using var http = Client(user);
+        using var http = await CreateClientAsync(user, ct);
         // Re-check access immediately before reading the immutable snapshot.
         await Get(http, $"repos/{Normalize(project.Repository!)}", ct);
         if (project.CommitSha == null || !Regex.IsMatch(project.CommitSha, "^[a-f0-9]{40}$"))
             throw new ApiException(400, "Нет зафиксированного commit SHA");
         using var response = await http.GetAsync($"https://api.github.com/repos/{project.Repository}/zipball/{project.CommitSha}", HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
+        EnsureSuccess(response);
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         return await RepositoryInspector.ReadLimited(stream, 20 * 1024 * 1024, ct);
     }

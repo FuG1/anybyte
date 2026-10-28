@@ -13,6 +13,6 @@ Push-Location (Join-Path $root 'backend/Anybyte.Api')
 try {
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     $env:App__Origin = "http://localhost:$Port"
-    Write-Output "Anybyte: http://localhost:$Port — Ctrl+C to stop"
+    Write-Output "Anybyte: http://localhost:$Port - Ctrl+C to stop"
     dotnet run --urls "http://localhost:$Port"
 } finally { Pop-Location }

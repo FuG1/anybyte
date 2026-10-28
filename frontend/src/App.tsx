@@ -43,6 +43,7 @@ import type { Session, Project, Notification } from "./types";
 import { Avatar, Brand, Button, Modal, ErrorBox, Empty } from "./components";
 import { Home, Catalog, HowItWorks } from "./Catalog";
 import { ProjectPage, Editor } from "./ProjectPages";
+import { GitHubResultPage } from "./GitHubConnection";
 import {
   Dashboard,
   ProfilePage,
@@ -185,6 +186,7 @@ export default function App() {
           <Route path="/catalog" element={<Catalog />} />
           <Route path="/favorites" element={<Catalog favoritesOnly />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
+          <Route path="/github/result" element={<GitHubResultPage />} />
           <Route
             path="/projects/new"
             element={

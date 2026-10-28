@@ -11,21 +11,35 @@ public sealed class GitHubController(IGitHubService service) : ControllerBase
     [EnableRateLimiting("auth")]
     public IActionResult StartAuthorization()
     {
-        return Redirect(service.GetAuthorizationUrl());
+        try { return Redirect(service.GetAuthorizationUrl()); }
+        catch (ApiException ex) { return Redirect(service.GetFailureUrl(ex.Message)); }
     }
 
     [HttpGet("callback")]
     [EnableRateLimiting("auth")]
-    public async Task<IActionResult> CompleteAuthorization()
+    public async Task<IActionResult> CompleteAuthorization(CancellationToken ct)
     {
-        return Redirect(await service.CompleteAuthorizationAsync());
+        try { return Redirect(await service.CompleteAuthorizationAsync(ct)); }
+        catch (ApiException ex) { return Redirect(service.GetFailureUrl(ex.Message)); }
     }
 
     [HttpGet("repositories")]
     [Authorize]
-    public async Task<IActionResult> GetRepositories()
+    public async Task<IActionResult> GetRepositories(CancellationToken ct)
     {
-        return Ok(await service.GetRepositoriesAsync());
+        return Ok(await service.GetRepositoriesAsync(ct));
+    }
+
+    [HttpGet("connection")]
+    [Authorize]
+    public async Task<IActionResult> GetConnection() => Ok(await service.GetConnectionAsync());
+
+    [HttpDelete("connection")]
+    [Authorize]
+    public async Task<IActionResult> Disconnect()
+    {
+        await service.DisconnectAsync();
+        return NoContent();
     }
 
     [HttpPost("demo-link")]
