@@ -9,6 +9,7 @@ builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 
 builder.Services.AddAnybyte(builder.Configuration, builder.Environment);
 var app = builder.Build();
 app.UseMiddleware<ApiExceptionMiddleware>();
+app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseRouting();
 app.UseRateLimiter();

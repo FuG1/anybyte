@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
             options.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(new { error = "Проверьте обязательные поля, допустимые значения и ограничения длины." });
         });
         services.AddHttpContextAccessor();
+        services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options => TrustedProxyConfiguration.Apply(options, configuration));
         services.Configure<GitHubOptions>(configuration.GetSection("GitHub"));
         services.Configure<AiAuditOptions>(configuration.GetSection("AI"));
         services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 21 * 1024 * 1024);
