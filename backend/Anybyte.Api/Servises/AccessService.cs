@@ -3,7 +3,12 @@ public sealed class AccessService(AppDb db, IHttpContextAccessor http) : IAccess
 {
     public Guid UserId => http.HttpContext?.User.Id() ?? Guid.Empty;
 
-    public async Task<User> GetCurrentUserAsync() => await db.Users.FindAsync(UserId) ?? throw new ApiException(401, "Войдите в аккаунт");
+    public async Task<User> GetCurrentUserAsync()
+    {
+        var user = await db.Users.FindAsync(UserId) ?? throw new ApiException(401, "Войдите в аккаунт");
+        if (user.Blocked) throw new ApiException(403, "Аккаунт заблокирован");
+        return user;
+    }
     public async Task<User> GetStaffUserAsync()
     {
         var user = await GetCurrentUserAsync();

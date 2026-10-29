@@ -76,7 +76,7 @@ public sealed class GitHubService(
         User user;
         if (state.UserId != Guid.Empty)
         {
-            user = await access.GetCurrentUserAsync();
+            user = await db.Users.FindAsync(state.UserId) ?? throw new ApiException(401, "Войдите в аккаунт");
             if (linked != null && linked.Id != user.Id)
                 throw new ApiException(409, "Этот GitHub уже связан с другим аккаунтом Anybyte.");
             if (user.GitHubId != null && user.GitHubId != gid)
@@ -93,7 +93,12 @@ public sealed class GitHubService(
             }
         }
         if (user.Blocked)
-            throw new ApiException(403, "Аккаунт заблокирован.");
+        {
+            if (user.GitHubId != gid)
+                throw new ApiException(403, "Во время блокировки нельзя привязывать GitHub.");
+            await session.SignInAsync(user);
+            return config["App:Origin"]!.TrimEnd('/') + "/profile";
+        }
         user.GitHubId = gid;
         user.GitHubLogin = login;
         user.ProtectedToken = tokens.Protect(token);

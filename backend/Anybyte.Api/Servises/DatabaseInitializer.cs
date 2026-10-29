@@ -2,12 +2,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Anybyte.Servises;
-public sealed class DatabaseInitializer(AppDb db, IConfiguration configuration, IRoleManagementLock roleLock) : IDatabaseInitializer
+public sealed class DatabaseInitializer(AppDb db, IConfiguration configuration, IRoleManagementLock roleLock, IUserBanService bans) : IDatabaseInitializer
 {
     public async Task InitializeAsync()
     {
         var demo = configuration.GetValue<bool>("Demo:Enabled");
         await Seed.Run(db, demo);
+        await bans.ExpireDueAsync();
         await using var transaction = await roleLock.AcquireAsync();
         var ownerEmail = configuration["BootstrapOwner:Email"]?.Trim().ToLowerInvariant();
         if (!string.IsNullOrWhiteSpace(ownerEmail) && !await db.Users.AnyAsync(user => user.Role == "Owner"))

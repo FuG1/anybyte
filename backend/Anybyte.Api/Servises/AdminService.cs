@@ -5,7 +5,9 @@ public sealed class AdminService(
     AppDb db,
     IAccessService access,
     IProjectMapper mapper,
-    IRoleManagementLock roleLock) : IAdminService
+    IRoleManagementLock roleLock,
+    IUserBanService bans,
+    TimeProvider clock) : IAdminService
 {
     public async Task<object> GetAsync()
     {
@@ -14,7 +16,9 @@ public sealed class AdminService(
         var projects = new List<object>();
         foreach (var project in all)
             projects.Add(await mapper.ToResponseAsync(project, true));
-        var users = await db.Users.Select(x => new { x.Id, x.Name, x.Email, x.Role, x.Blocked, x.GitHubLogin, x.CreatedAt }).ToListAsync();
+        var users = new List<object>();
+        foreach (var user in await db.Users.ToListAsync())
+            users.Add(new { user.Id, user.Name, user.Email, user.Role, user.Blocked, user.GitHubLogin, user.CreatedAt, ban = await bans.GetAsync(user) });
         var reports = await db.Reports.OrderByDescending(x => x.CreatedAt).ToListAsync();
         var reportDtos = new List<object>();
         foreach (var report in reports)
@@ -80,23 +84,42 @@ public sealed class AdminService(
         return;
     }
 
-    public async Task ToggleUserBlockAsync(Guid id, ReasonRequest request)
+    public async Task SetUserBlockAsync(Guid id, UserBlockRequest request)
     {
         RequestValidator.Validate(request);
+        var reason = request.Reason.Trim();
+        if (reason.Length < 3)
+            throw new ApiException(400, "Укажите причину: не менее 3 символов.");
+        if (request.Blocked == false && request.DurationMinutes != null)
+            throw new ApiException(400, "При разблокировке срок указывать не нужно.");
         var actor = await access.GetAdministratorAsync();
         await using var transaction = await roleLock.AcquireAsync();
         await db.Entry(actor).ReloadAsync();
         if (actor.Blocked || !actor.Administrator())
             throw new ApiException(403, "Права администратора изменились. Войдите заново.");
         var user = await db.Users.FindAsync(id) ?? throw new ApiException(404, "Пользователь не найден");
+        if (user.Blocked != request.ExpectedBlocked || user.Blocked == request.Blocked)
+            throw new ApiException(409, "Статус блокировки изменился. Обновите список пользователей.");
         if (actor.Id == id)
             throw new ApiException(400, "Нельзя заблокировать собственный аккаунт");
         if (actor.Role != "Owner" && user.Role is "Owner" or "Admin")
             throw new ApiException(400, "Блокировка администраторов и владельцев доступна только владельцу платформы");
         if (user.Role == "Owner" && !user.Blocked)
             await EnsureOtherOwnerAsync(user.Id);
-        user.Blocked = !user.Blocked;
-        db.AdminLogs.Add(new() { ActorId = actor.Id, Action = user.Blocked ? "block" : "unblock", Target = id.ToString(), Reason = request.Reason });
+        user.Blocked = request.Blocked!.Value;
+        var now = clock.GetUtcNow().UtcDateTime;
+        DateTime? until = user.Blocked && request.DurationMinutes is int minutes ? now.AddMinutes(minutes) : null;
+        if (user.Blocked)
+        {
+            var ban = await db.UserBans.FindAsync(id);
+            if (ban == null) { ban = new() { UserId = id }; db.UserBans.Add(ban); }
+            ban.Reason = reason;
+            ban.StartedAt = now;
+            ban.Until = until;
+        }
+        db.AdminLogs.Add(new() { ActorId = actor.Id, Action = user.Blocked ? "block" : "unblock", Target = id.ToString(),
+            Reason = reason + (user.Blocked ? until is null ? " Срок: бессрочно." : $" До {until:O}." : ""), CreatedAt = now });
+        db.Notify(id, user.Blocked ? "Аккаунт заблокирован. Причина и срок доступны после входа." : "Блокировка снята. Доступ к аккаунту восстановлен.", "/profile");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return;

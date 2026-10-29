@@ -22,9 +22,9 @@ public sealed class AdminController(IAdminService service) : ControllerBase
 
     [HttpPost("users/{id:guid}")]
     [Authorize(Roles = "Owner,Admin")]
-    public async Task<IActionResult> ToggleUserBlock([FromRoute] Guid id, [FromBody] ReasonRequest request)
+    public async Task<IActionResult> SetUserBlock([FromRoute] Guid id, [FromBody] UserBlockRequest request)
     {
-        await service.ToggleUserBlockAsync(id, request);
+        await service.SetUserBlockAsync(id, request);
         return Ok();
     }
 

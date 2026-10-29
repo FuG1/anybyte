@@ -9,6 +9,7 @@ namespace Anybyte.Servises;
 public sealed class SessionService(
     AppDb db,
     IAccessService access,
+    IUserBanService bans,
     IConfiguration configuration,
     IOptions<GitHubOptions> githubOptions,
     IAntiforgery antiforgery,
@@ -20,7 +21,8 @@ public sealed class SessionService(
     {
         var user = await db.Users.FindAsync(access.UserId);
         var ai = configuration.GetSection("AI").Get<AiAuditOptions>() ?? new();
-        return new SessionResponse(user == null ? null : UserMapper.ToResponse(user), antiforgery.GetAndStoreTokens(Context).RequestToken, configuration.GetValue<bool>("Demo:Enabled"), githubOptions.Value.IsConfigured, ai.IsConfigured);
+        Context.Response.Headers.CacheControl = "no-store";
+        return new SessionResponse(user == null ? null : UserMapper.ToResponse(user, await bans.GetAsync(user)), antiforgery.GetAndStoreTokens(Context).RequestToken, configuration.GetValue<bool>("Demo:Enabled"), githubOptions.Value.IsConfigured, ai.IsConfigured);
     }
 
     public Task SignInAsync(User user)

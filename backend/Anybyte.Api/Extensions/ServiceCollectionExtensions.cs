@@ -73,6 +73,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IGitHubTokenService, GitHubTokenService>();
         services.AddScoped<IAccessService, AccessService>();
         services.AddScoped<IRoleManagementLock, RoleManagementLock>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<IUserBanService, UserBanService>();
         services.AddScoped<IProjectMapper, ProjectMapper>();
         services.AddScoped<IProjectAssetService, ProjectAssetService>();
         services.AddScoped<IRepositoryService, RepositoryService>();
@@ -100,6 +102,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
         services.AddHostedService<AuditWorker>();
         services.AddHostedService<OutboxWorker>();
+        services.AddHostedService<BanExpiryWorker>();
         return services;
     }
 }

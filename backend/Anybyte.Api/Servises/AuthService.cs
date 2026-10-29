@@ -5,6 +5,7 @@ namespace Anybyte.Servises;
 public sealed class AuthService(
     AppDb db,
     ISessionService session,
+    IUserBanService bans,
     IConfiguration config) : IAuthService
 {
     private bool demo => config.GetValue<bool>("Demo:Enabled");
@@ -32,10 +33,10 @@ public sealed class AuthService(
         if (string.IsNullOrWhiteSpace(request.Email) || request.Password == null || request.Password.Length > 128)
             throw new ApiException(400, "Введите email и пароль");
         var user = await db.Users.SingleOrDefaultAsync(x => x.Email == request.Email.Trim().ToLowerInvariant());
-        if (user == null || user.Blocked || new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+        if (user == null || string.IsNullOrEmpty(user.PasswordHash) || new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
             throw new ApiException(401, "Неверный email или пароль");
         await session.SignInAsync(user);
-        return UserMapper.ToResponse(user);
+        return UserMapper.ToResponse(user, await bans.GetAsync(user));
     }
 
     public async Task<UserResponse> LoginDemoAsync(string persona)
@@ -50,10 +51,8 @@ public sealed class AuthService(
             "moderator" => "moderator@anybyte.demo",
             _ => throw new ApiException(400, "Неизвестная роль")};
         var user = await db.Users.SingleAsync(x => x.Email == email);
-        if (user.Blocked)
-            throw new ApiException(403, "Аккаунт заблокирован");
         await session.SignInAsync(user);
-        return UserMapper.ToResponse(user);
+        return UserMapper.ToResponse(user, await bans.GetAsync(user));
     }
 
     public async Task LogoutAsync()
