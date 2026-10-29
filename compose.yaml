@@ -24,6 +24,7 @@ services:
       ConnectionStrings__Default: "Host=db;Database=anybyte;Username=anybyte;Password=${POSTGRES_PASSWORD}"
       AllowedHosts: ${ALLOWED_HOSTS:-localhost;127.0.0.1}
       App__Origin: ${APP_ORIGIN:-https://localhost}
+      ReverseProxy__KnownProxies__0: ${TRUSTED_PROXY_IP:-}
       GitHub__ClientId: ${GITHUB_CLIENT_ID:-}
       GitHub__ClientSecret: ${GITHUB_CLIENT_SECRET:-}
       GitHub__CallbackUrl: ${GITHUB_CALLBACK_URL:-https://localhost/api/github/callback}

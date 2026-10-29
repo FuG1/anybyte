@@ -211,8 +211,9 @@ $null = Request $newUser POST '/auth/logout'
 $newSession = Request $newUser GET '/session'; $newUser.csrf=$newSession.csrf
 $null = Request $newUser POST '/auth/login' @{email="smoke-$unique@example.test";password='SmokeTest2026!'}
 Assert $true 'Password login restores an authenticated session'
-$null = Request $admin POST "/admin/users/$($account.id)" @{reason='Disposable blocked session test'}
-$null = Request $newUser GET '/dashboard' $null 401
-Assert $true 'Global user block invalidates an existing authenticated session'
-$null = Request $admin POST "/admin/users/$($account.id)" @{reason='Finish disposable blocked session test'}
+$null = Request $admin POST "/admin/users/$($account.id)" @{blocked=$true;expectedBlocked=$false;durationMinutes=60;reason='Disposable blocked session test'}
+$null = Request $newUser GET '/dashboard' $null 403
+$blockedSession = Request $newUser GET '/session'
+Assert ($blockedSession.user.blocked -and $blockedSession.user.ban.reason -eq 'Disposable blocked session test') 'Global block preserves a restricted session and explains the ban'
+$null = Request $admin POST "/admin/users/$($account.id)" @{blocked=$false;expectedBlocked=$true;reason='Finish disposable blocked session test'}
 Write-Output "All $passed smoke checks passed. Test project was deleted through the admin API."

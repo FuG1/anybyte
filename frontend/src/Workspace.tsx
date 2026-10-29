@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { CodeAuditDetails } from "./CodeAuditDetails";
+import { banDate } from "./BanScreen";
 import {
   Link,
   useNavigate,
@@ -1137,6 +1138,7 @@ type AdminUser = {
   email: string;
   role: string;
   blocked: boolean;
+  ban?: import("./types").Ban;
   githubLogin?: string;
   createdAt: string;
 };
@@ -1180,6 +1182,9 @@ const adminRoleLabels: Record<string, string> = {
   Admin: "Администратор",
 };
 const adminLogLabels: Record<string, string> = {
+  block: "Аккаунт заблокирован",
+  unblock: "Блокировка снята",
+  "expire-ban": "Срок блокировки истёк",
   "grant-moderator": "Назначен модератор",
   "revoke-moderator": "Снята роль модератора",
   "grant-admin": "Назначен администратор",
@@ -1204,6 +1209,8 @@ export function AdminPage() {
       userBlocked?: boolean;
     }>(),
     [reason, setReason] = useState(""),
+    [banDuration, setBanDuration] = useState("10080"),
+    [customBanMinutes, setCustomBanMinutes] = useState("120"),
     [busy, setBusy] = useState(false);
   const load = () =>
     api<AdminData>("/admin")
@@ -1224,8 +1231,10 @@ export function AdminPage() {
     );
   const open = (type: string, id: string, value: string, label: string) => {
     setReason("");
+    setBanDuration("10080");
+    setCustomBanMinutes("120");
     const targetUser =
-      type === "role" || type === "platformRole"
+      type === "role" || type === "platformRole" || type === "user"
         ? data?.users.find((user) => user.id === id)
         : undefined;
     setAction({
@@ -1258,7 +1267,17 @@ export function AdminPage() {
       if (action.type === "project")
         await moderate(action.id, action.action, reason);
       else if (action.type === "user")
-        await post("/admin/users/" + action.id, { reason });
+        await post("/admin/users/" + action.id, {
+          reason,
+          blocked: !action.userBlocked,
+          expectedBlocked: action.userBlocked,
+          durationMinutes:
+            action.userBlocked || banDuration === "permanent"
+              ? null
+              : Number(
+                  banDuration === "custom" ? customBanMinutes : banDuration,
+                ),
+        });
       else if (action.type === "role")
         await put("/admin/users/" + action.id + "/role", {
           role: action.action,
@@ -1515,6 +1534,16 @@ export function AdminPage() {
                     </span>
                     <span className={u.blocked ? "danger" : "muted"}>
                       {u.blocked ? "Заблокирован" : "Активен"}
+                      {u.blocked && (
+                        <>
+                          <small>
+                            {u.ban?.until
+                              ? `До ${banDate(u.ban.until)}`
+                              : "Бессрочно"}
+                          </small>
+                          <small className="ban-reason">{u.ban?.reason}</small>
+                        </>
+                      )}
                     </span>
                     {(isOwner ||
                       (session.user?.role === "Admin" &&
@@ -1768,6 +1797,55 @@ export function AdminPage() {
           }}
         >
           <form className="form-stack" onSubmit={submit}>
+            {action.type === "user" && (
+              <>
+                <p>
+                  Пользователь: <strong>{action.userName}</strong>.{" "}
+                  {action.userBlocked
+                    ? "Решение сохранится в журнале."
+                    : "Причина будет видна пользователю после входа."}
+                </p>
+                {!action.userBlocked && (
+                  <>
+                    <label>
+                      Срок блокировки
+                      <select
+                        value={banDuration}
+                        disabled={busy}
+                        onChange={(e) => setBanDuration(e.target.value)}
+                      >
+                        <option value="60">1 час</option>
+                        <option value="1440">1 день</option>
+                        <option value="10080">7 дней</option>
+                        <option value="43200">30 дней</option>
+                        <option value="custom">Другой срок</option>
+                        <option value="permanent">Бессрочно</option>
+                      </select>
+                    </label>
+                    {banDuration === "custom" && (
+                      <label>
+                        Срок в минутах (от 1 минуты до 365 дней)
+                        <input
+                          type="number"
+                          required
+                          min={1}
+                          max={525600}
+                          step={1}
+                          value={customBanMinutes}
+                          disabled={busy}
+                          onChange={(e) => setCustomBanMinutes(e.target.value)}
+                        />
+                      </label>
+                    )}
+                    <p className="muted">
+                      {banDuration === "permanent"
+                        ? "Блокировка действует до ручного снятия."
+                        : "Срок отсчитывается сервером после сохранения. Доступ восстановится автоматически."}
+                    </p>
+                  </>
+                )}
+              </>
+            )}
             {(action.type === "role" || action.type === "platformRole") && (
               <div className="notice">
                 <p>

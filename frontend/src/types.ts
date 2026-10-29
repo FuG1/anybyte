@@ -1,3 +1,4 @@
+export type Ban = { reason: string; startedAt?: string; until?: string };
 export type User = {
   id: string;
   name: string;
@@ -9,6 +10,8 @@ export type User = {
   githubLinked?: boolean;
   demoGitHub?: boolean;
   createdAt?: string;
+  blocked?: boolean;
+  ban?: Ban;
 };
 export type Project = {
   id: string;

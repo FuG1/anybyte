@@ -39,6 +39,7 @@ void Check(bool condition, string name)
 string? Error(Uri uri) => QueryHelpers.ParseQuery(uri.Query)["error"];
 
 await RequestCancellationChecks.RunAsync(Check);
+await TrustedProxyChecks.RunAsync(Check);
 await OwnerRoleChecks.CheckBootstrapAsync(Check);
 
 var serveUi = args.Contains("--serve-ui");
@@ -57,6 +58,8 @@ builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
     ["GitHub:CallbackUrl"] = "http://localhost:5080/api/github/callback", ["GitHub:AppSlug"] = "anybyte-test"
 });
 builder.Services.AddAnybyte(builder.Configuration, builder.Environment);
+var testClock = new BanChecks.TestClock();
+builder.Services.AddSingleton<TimeProvider>(testClock);
 if (serveUi && args.Contains("--audit-ui"))
 {
     builder.Configuration["AI:Provider"] = "Selectel";
@@ -88,7 +91,9 @@ app.UseRouting();
 var requestNumber = 1;
 app.Use((context, next) => { context.Connection.RemoteIpAddress = new IPAddress(Interlocked.Increment(ref requestNumber)); return next(context); });
 app.UseRateLimiter();
+app.UseMiddleware<BanExpiryMiddleware>();
 app.UseAuthentication();
+app.UseMiddleware<AccountBanMiddleware>();
 app.UseAuthorization();
 app.UseMiddleware<CsrfMiddleware>();
 app.MapControllers();
@@ -111,6 +116,11 @@ if (serveUi)
         GitHubLogin = "test-seller", ProtectedToken = scope.ServiceProvider.GetRequiredService<IGitHubTokenService>().Protect(new GitHubToken("ghu_test")) };
     fixtureUser.PasswordHash = new PasswordHasher<User>().HashPassword(fixtureUser, "GithubUiFixture2026!");
     db.Users.Add(fixtureUser);
+    if (args.Contains("--ban-ui"))
+    {
+        fixtureUser.Blocked = true;
+        db.UserBans.Add(new() { UserId = fixtureUser.Id, Reason = "Повторное размещение объявлений с недостоверными сведениями о правах на исходный код.", StartedAt = DateTime.UtcNow, Until = DateTime.UtcNow.AddDays(7) });
+    }
     await db.SaveChangesAsync();
     string? auditFixturePath = null;
     if (args.Contains("--audit-ui"))
@@ -256,6 +266,7 @@ try
     github.FailToken = false;
     await AdminRoleChecks.RunAsync(app.Services, origin, Check);
     await OwnerRoleChecks.RunAsync(app.Services, origin, Check);
+    await BanChecks.RunAsync(app.Services, origin, github, testClock, Check);
     await CodeAuditChecks.RunAsync(app.Services, origin, builder.Configuration, github, Check);
     Console.WriteLine($"GitHub, HTTP cancellation, admin roles and code audit: {passed} checks passed. Outbound GitHub and AI HTTP were simulated; no live provider claim.");
 }

@@ -9011,3 +9011,18 @@ strong {
 .code-audit-coverage code { font-size: 11px; }
 .audit-report-banner > span small { display: block; font-size: 10px; }
 @media (max-width: 480px) { .code-finding { padding: 12px; } .code-audit-metrics { gap: 6px; } }
+
+/* Account restriction screen */
+.ban-header { padding-top: 25px; padding-bottom: 25px; }
+.ban-screen { min-height: 68vh; display: grid; place-items: center; padding-top: 35px; padding-bottom: 60px; }
+.ban-card { width: 100%; max-width: 720px; background: #fff; border: 1px solid #e5e8f2; border-radius: 24px; padding: clamp(24px, 5vw, 48px); box-shadow: 0 12px 48px #10162906; }
+.ban-icon { display: grid; place-items: center; width: 64px; height: 64px; color: #315bff; background: #edf1ff; border-radius: 18px; margin-bottom: 24px; }
+.ban-card h1 { font-size: clamp(27px, 4vw, 38px); line-height: 1.15; margin: 14px 0 18px; }
+.ban-card p { line-height: 1.7; overflow-wrap: anywhere; }
+.ban-details { margin: 28px 0; padding: 22px; background: #f7f8fc; border-radius: 16px; }
+.ban-details > div + div { margin-top: 22px; }
+.ban-details dt { color: #65708b; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+.ban-details dd { margin: 8px 0 0; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ban-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.ban-reason { max-width: 250px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .ban-actions .button { width: 100%; } .ban-screen { padding-top: 12px; } }

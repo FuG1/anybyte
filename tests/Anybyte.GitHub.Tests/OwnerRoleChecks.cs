@@ -62,9 +62,9 @@ public static class OwnerRoleChecks
         await admin.Json($"/api/admin/users/{ownerId}/role", HttpMethod.Put,
             new { role = "User", expectedRole = "User", reason = "Must reject owner through moderator endpoint" }, expected: 400);
         check(true, "Moderator management cannot bypass owner protection");
-        await admin.Json($"/api/admin/users/{ownerId}", HttpMethod.Post, new { reason = "Must reject owner blocking" }, expected: 400);
+        await admin.Json($"/api/admin/users/{ownerId}", HttpMethod.Post, new { blocked = true, expectedBlocked = false, reason = "Must reject owner blocking" }, expected: 400);
         await owner.Json(Endpoint(ownerId), HttpMethod.Put, Change("Admin", "Owner"), expected: 409);
-        await owner.Json($"/api/admin/users/{ownerId}", HttpMethod.Post, new { reason = "Must reject self blocking" }, expected: 400);
+        await owner.Json($"/api/admin/users/{ownerId}", HttpMethod.Post, new { blocked = true, expectedBlocked = false, reason = "Must reject self blocking" }, expected: 400);
         check(true, "Last active owner cannot be demoted or blocked; blocked owners do not count as a backup");
 
         await owner.Json(Endpoint(targetId), HttpMethod.Put, Change("Admin", "User"), expected: 204);
@@ -105,10 +105,10 @@ public static class OwnerRoleChecks
         await LoginAsync(backup, "platform-backup");
         await backup.Json("/api/admin");
         check((await backup.Session()).GetProperty("user").GetProperty("role").GetString() == "Owner", "Owner can appoint a second active owner");
-        await owner.Json($"/api/admin/users/{backupId}", HttpMethod.Post, new { reason = "Temporarily block backup owner in fixture" });
+        await owner.Json($"/api/admin/users/{backupId}", HttpMethod.Post, new { blocked = true, expectedBlocked = false, reason = "Temporarily block backup owner in fixture" });
         await owner.Json(Endpoint(ownerId), HttpMethod.Put, Change("User", "Owner"), expected: 409);
         check(true, "A blocked backup cannot permit removal of the final active owner");
-        await owner.Json($"/api/admin/users/{backupId}", HttpMethod.Post, new { reason = "Restore test backup owner" });
+        await owner.Json($"/api/admin/users/{backupId}", HttpMethod.Post, new { blocked = false, expectedBlocked = true, reason = "Restore test backup owner" });
         await LoginAsync(backup, "platform-backup");
 
         var selfDemotions = await Task.WhenAll(owner.Status(Endpoint(ownerId), HttpMethod.Put, Change("Admin", "Owner")),
@@ -144,7 +144,7 @@ public static class OwnerRoleChecks
         var other = new User { Name = "Other account", Email = "other-account@example.test", Role = "Admin" };
         db.Users.AddRange(existing, other); await db.SaveChangesAsync();
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Demo:Enabled"] = "false" }).Build();
-        var initializer = new DatabaseInitializer(db, config, new RoleManagementLock(db));
+        var initializer = new DatabaseInitializer(db, config, new RoleManagementLock(db), new UserBanService(db, new RoleManagementLock(db), TimeProvider.System));
         await initializer.InitializeAsync();
         check(!await db.Users.AnyAsync(x => x.Role == "Owner"), "Existing administrators are not silently promoted during startup");
         config["BootstrapOwner:Email"] = existing.Email;
