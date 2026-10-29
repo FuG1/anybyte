@@ -1,15 +1,18 @@
 using Microsoft.EntityFrameworkCore;
+using Anybyte.Configuration;
+using System.Text.Json;
 
 namespace Anybyte.Servises;
 public sealed class AuditProcessingService(
     AppDb db,
     IRepositoryService repos,
     IConfiguration config,
-    IAiExplanationService explanations) : IAuditProcessingService
+    ICodeAuditService codeAudit) : IAuditProcessingService
 {
     public async Task ProcessNextAsync(CancellationToken ct)
     {
-        var stale = DateTime.UtcNow.AddMinutes(-3);
+        var settings = config.GetSection("AI").Get<AiAuditOptions>() ?? new();
+        var stale = DateTime.UtcNow.AddSeconds(-settings.LeaseSeconds);
         var run = await db.Audits.Where(x => x.Status == "queued" || (x.Status == "running" && x.StartedAt < stale)).OrderBy(x => x.CreatedAt).FirstOrDefaultAsync(ct);
         if (run == null)
             return;
@@ -27,7 +30,7 @@ public sealed class AuditProcessingService(
             return;
         await db.Entry(run).ReloadAsync(ct);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(90));
+        timeout.CancelAfter(TimeSpan.FromSeconds(settings.JobBudgetSeconds));
         try
         {
             var project = await db.Projects.FindAsync([run.ProjectId], ct) ?? throw new ApiException(404, "Проект удалён");
@@ -66,17 +69,31 @@ public sealed class AuditProcessingService(
                 };
                 if (f.SecretFiles)
                     risks.Add("Найдены имена потенциально чувствительных файлов. Содержимое не выводится; проверьте секреты и отзовите скомпрометированные ключи.");
-                object? ai = null;
-                if (run.AiConsent && config.GetValue<bool>("AI:Enabled") && !string.IsNullOrEmpty(config["AI:ApiKey"]))
-                    ai = await explanations.ExplainAsync(f, timeout.Token);
+                CodeAuditResult? ai = null;
+                var aiOptions = config.GetSection("AI").Get<AiAuditOptions>() ?? new();
+                var consent = DataJson.Decode<AuditCodeConsent?>(run.ResultJson, null);
+                if (run.AiConsent && consent?.Scope != AuditCodeConsent.CurrentScope)
+                    risks.Add("Согласие для текущего провайдера Selectel не получено. Код не отправлялся; запустите ИИ-аудит заново с новым согласием.");
+                if (run.AiConsent && consent?.Scope == AuditCodeConsent.CurrentScope)
+                {
+                    if (consent.CommitSha != project.CommitSha || consent.ArchivePath != project.ArchivePath)
+                        throw new ApiException(409, "Источник изменился после согласия. Запустите аудит заново.");
+                    ai = await codeAudit.AnalyzeAsync(RepositoryCodeReader.Read(zip, aiOptions), f, timeout.Token);
+                    if (ai.CompletedBatches > 0)
+                        project.AuditSummary = $"ИИ-ревью кода: {ai.Findings.Length} замечаний для проверки, рассмотрено файлов: {ai.ReviewedFiles}. Балл — статические признаки комплектации.";
+                }
                 result = new
                 {
-                    mode = ai == null ? "static" : "ai-assisted",
+                    mode = ai?.CompletedBatches > 0 ? "ai-code" : "static",
                     score,
-                    confidence = "Низкая: только статические признаки",
-                    coverage = "Метаданные и структура файлов; код не выполнялся",
+                    scoreKind = "completeness",
+                    confidence = ai?.CompletedBatches > 0 ? "ИИ-гипотезы; ссылки на код сверены, выводы требуют проверки человеком" : "Низкая: только статические признаки",
+                    coverage = ai?.CompletedBatches > 0
+                        ? $"ИИ-ревью: файлов — {ai.ReviewedFiles}, символов — {ai.ReviewedCharacters}; пакеты: {ai.CompletedBatches}/{ai.TotalBatches}. Код не выполнялся."
+                        : "Метаданные и структура файлов; код не выполнялся",
                     date = DateTime.UtcNow,
                     commitSha = project.CommitSha,
+                    codeConsent = consent?.Scope == AuditCodeConsent.CurrentScope ? new { scope = consent.Scope, grantedAt = consent.GrantedAt } : null,
                     facts,
                     strengths = facts.Where(x => x.Contains("найден", StringComparison.OrdinalIgnoreCase) && !x.Contains("не найден")).ToArray(),
                     risks,
@@ -100,11 +117,11 @@ public sealed class AuditProcessingService(
                         "Гипотеза: подписка на размещённую версию продукта.",
                         "Гипотеза: лицензирование исходного кода или заказная доработка. Спрос требует проверки."
                     },
-                    ai
+                    ai = ai == null ? (JsonElement?)null : JsonSerializer.SerializeToElement(ai, new JsonSerializerOptions(JsonSerializerDefaults.Web))
                 };
             }
 
-            // Three-minute lease exceeds the enforced 90-second task budget; a restarted worker retries it.
+            // The configured lease always exceeds the whole job budget, including source download.
             project.AuditAt = DateTime.UtcNow;
             if (project.Source == "demo")
                 project.AuditScore ??= 82;

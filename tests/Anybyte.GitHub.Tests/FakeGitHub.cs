@@ -9,6 +9,7 @@ namespace Anybyte.GitHub.Tests;
 // Only outbound GitHub HTTP is replaced. Browser HTTP, controllers, cookies, EF and services are real.
 public sealed class FakeGitHub : HttpMessageHandler, IHttpClientFactory
 {
+    public FakeAiProvider Ai { get; } = new();
     public long UserId { get; set; } = 123;
     public string Login { get; set; } = "test-seller";
     public string? ExpectedChallenge { get; set; }
@@ -26,6 +27,7 @@ public sealed class FakeGitHub : HttpMessageHandler, IHttpClientFactory
 
     public HttpClient CreateClient(string name)
     {
+        if (name == "ai-audit") return Ai.CreateClient(name);
         var http = new HttpClient(this, disposeHandler: false);
         http.DefaultRequestHeaders.UserAgent.ParseAdd("Anybyte-GitHub-Tests/1.0");
         http.DefaultRequestHeaders.Accept.ParseAdd(name == "github-oauth" ? "application/json" : "application/vnd.github+json");

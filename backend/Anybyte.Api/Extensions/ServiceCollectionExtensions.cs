@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
         });
         services.AddHttpContextAccessor();
         services.Configure<GitHubOptions>(configuration.GetSection("GitHub"));
+        services.Configure<AiAuditOptions>(configuration.GetSection("AI"));
         services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 21 * 1024 * 1024);
         services.AddDbContext<AppDb>(options =>
         {
@@ -71,6 +72,7 @@ public static class ServiceCollectionExtensions
         });
         services.AddScoped<IGitHubTokenService, GitHubTokenService>();
         services.AddScoped<IAccessService, AccessService>();
+        services.AddScoped<IRoleManagementLock, RoleManagementLock>();
         services.AddScoped<IProjectMapper, ProjectMapper>();
         services.AddScoped<IProjectAssetService, ProjectAssetService>();
         services.AddScoped<IRepositoryService, RepositoryService>();
@@ -91,7 +93,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAdminService, AdminService>();
         services.AddScoped<IGitHubService, GitHubService>();
         services.AddScoped<IAuditProcessingService, AuditProcessingService>();
-        services.AddScoped<IAiExplanationService, AiExplanationService>();
+        // Per-request CTS covers headers AND streaming body; no conflicting HttpClient timeout.
+        services.AddHttpClient("ai-audit", client => client.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddScoped<ICodeAuditService, CodeAuditService>();
         services.AddScoped<IOutboxDeliveryService, OutboxDeliveryService>();
         services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
         services.AddHostedService<AuditWorker>();

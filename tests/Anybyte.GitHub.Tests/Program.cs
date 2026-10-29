@@ -23,6 +23,12 @@ using Microsoft.Extensions.Hosting;
 using System.Net;
 using System.Text.Json;
 
+if (args.Contains("--probe-selectel"))
+{
+    await SelectelProbe.RunAsync(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../")), args.Contains("--large-sample"), args.Contains("--representative-sample"));
+    return;
+}
+
 var passed = 0;
 void Check(bool condition, string name)
 {
@@ -33,6 +39,7 @@ void Check(bool condition, string name)
 string? Error(Uri uri) => QueryHelpers.ParseQuery(uri.Query)["error"];
 
 await RequestCancellationChecks.RunAsync(Check);
+await OwnerRoleChecks.CheckBootstrapAsync(Check);
 
 var serveUi = args.Contains("--serve-ui");
 var repositoryRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
@@ -50,8 +57,16 @@ builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
     ["GitHub:CallbackUrl"] = "http://localhost:5080/api/github/callback", ["GitHub:AppSlug"] = "anybyte-test"
 });
 builder.Services.AddAnybyte(builder.Configuration, builder.Environment);
+if (serveUi && args.Contains("--audit-ui"))
+{
+    builder.Configuration["AI:Provider"] = "Selectel";
+    builder.Configuration["AI:Enabled"] = "true";
+    builder.Configuration["AI:ApiKey"] = "selectel-fixture-key-without-sk-prefix";
+    builder.Configuration["AI:Model"] = "qwen3.8-27b";
+}
 builder.Services.AddControllers().AddApplicationPart(typeof(GitHubController).Assembly);
 var github = new FakeGitHub();
+if (serveUi && args.Contains("--timeout-ai")) github.Ai.Mode = "timeout";
 if (serveUi && args.Contains("--slow-github")) github.RepositoryListDelay = TimeSpan.FromSeconds(5);
 builder.Services.AddSingleton<IHttpClientFactory>(github);
 builder.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
@@ -61,6 +76,7 @@ app.Use(async (context, next) =>
 {
     try { await next(context); }
     catch (Exception ex) when (ex is not Anybyte.Exceptions.ApiException
+        && ex is not Microsoft.AspNetCore.Antiforgery.AntiforgeryValidationException
         && !(ex is OperationCanceledException && context.RequestAborted.IsCancellationRequested))
     { Console.Error.WriteLine(ex); throw; }
 });
@@ -85,6 +101,8 @@ var origin = app.Urls.Single();
 builder.Configuration["App:Origin"] = origin;
 var options = app.Services.GetRequiredService<IOptions<GitHubOptions>>().Value;
 var dp = app.Services.GetRequiredService<IDataProtectionProvider>();
+await AdminRoleChecks.SeedAsync(app.Services);
+await OwnerRoleChecks.SeedAsync(app.Services);
 if (serveUi)
 {
     await using var scope = app.Services.CreateAsyncScope();
@@ -94,8 +112,18 @@ if (serveUi)
     fixtureUser.PasswordHash = new PasswordHasher<User>().HashPassword(fixtureUser, "GithubUiFixture2026!");
     db.Users.Add(fixtureUser);
     await db.SaveChangesAsync();
+    string? auditFixturePath = null;
+    if (args.Contains("--audit-ui"))
+    {
+        auditFixturePath = Path.Combine(Path.GetTempPath(), "anybyte-code-audit-ui-" + Guid.NewGuid().ToString("N") + ".zip");
+        await File.WriteAllBytesAsync(auditFixturePath, CodeAuditChecks.Fixture);
+        db.Projects.Add(new Project { SellerId = fixtureUser.Id, Title = "Тест аудита · синтетический провайдер", Tagline = "Тестовое ревью кода без вызова настоящей модели", Description = "Тестовая среда в памяти", Price = 10000,
+            Source = "zip", ArchivePath = auditFixturePath, PrivateRepository = true });
+        await db.SaveChangesAsync();
+    }
     Console.WriteLine("GitHub UI fixture: " + origin + " — in-memory database and simulated GitHub HTTP; no real credentials.");
-    await app.WaitForShutdownAsync();
+    try { await app.WaitForShutdownAsync(); }
+    finally { if (auditFixturePath != null) File.Delete(auditFixturePath); }
     return;
 }
 try
@@ -226,6 +254,9 @@ try
             "Safe actionable mapping for GitHub token error: " + code);
     }
     github.FailToken = false;
-    Console.WriteLine($"GitHub integration and HTTP cancellation: {passed} checks passed. Outbound GitHub HTTP was simulated; no live OAuth claim.");
+    await AdminRoleChecks.RunAsync(app.Services, origin, Check);
+    await OwnerRoleChecks.RunAsync(app.Services, origin, Check);
+    await CodeAuditChecks.RunAsync(app.Services, origin, builder.Configuration, github, Check);
+    Console.WriteLine($"GitHub, HTTP cancellation, admin roles and code audit: {passed} checks passed. Outbound GitHub and AI HTTP were simulated; no live provider claim.");
 }
 finally { await app.StopAsync(); }

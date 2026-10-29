@@ -15,7 +15,7 @@ public sealed class AccessService(AppDb db, IHttpContextAccessor http) : IAccess
     public async Task<User> GetAdministratorAsync()
     {
         var user = await GetCurrentUserAsync();
-        if (user.Role != "Admin")
+        if (!user.Administrator())
             throw new ApiException(403, "Требуется администратор");
         return user;
     }

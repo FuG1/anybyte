@@ -6,7 +6,8 @@ public sealed class ConversationsService(AppDb db, IAccessService access) : ICon
     public async Task<object> GetAllAsync()
     {
         var user = await access.GetCurrentUserAsync();
-        var chats = await db.Conversations.Where(x => x.BuyerId == user.Id || x.SellerId == user.Id).OrderByDescending(x => x.UpdatedAt).ToListAsync();
+        var staff = user.Staff();
+        var chats = await db.Conversations.Where(x => x.BuyerId == user.Id || x.SellerId == user.Id && (!x.Support || staff)).OrderByDescending(x => x.UpdatedAt).ToListAsync();
         var result = new List<object>();
         foreach (var chat in chats)
         {
@@ -36,7 +37,8 @@ public sealed class ConversationsService(AppDb db, IAccessService access) : ICon
         }
         else
         {
-            sellerId = await db.Users.Where(x => x.Role == "Admin" && !x.Blocked).Select(x => x.Id).FirstOrDefaultAsync();
+            sellerId = await db.Users.Where(x => (x.Role == "Admin" || x.Role == "Owner") && !x.Blocked)
+                .OrderBy(x => x.Role == "Admin" ? 0 : 1).Select(x => x.Id).FirstOrDefaultAsync();
             if (sellerId == Guid.Empty)
                 throw new ApiException(503, "Поддержка пока не настроена");
             subject = string.IsNullOrWhiteSpace(request.Subject) ? "Обращение в поддержку" : request.Subject[..Math.Min(120, request.Subject.Length)];

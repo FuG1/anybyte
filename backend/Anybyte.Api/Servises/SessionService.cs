@@ -19,7 +19,8 @@ public sealed class SessionService(
     public async Task<SessionResponse> GetAsync()
     {
         var user = await db.Users.FindAsync(access.UserId);
-        return new SessionResponse(user == null ? null : UserMapper.ToResponse(user), antiforgery.GetAndStoreTokens(Context).RequestToken, configuration.GetValue<bool>("Demo:Enabled"), githubOptions.Value.IsConfigured, configuration.GetValue<bool>("AI:Enabled") && !string.IsNullOrEmpty(configuration["AI:ApiKey"]));
+        var ai = configuration.GetSection("AI").Get<AiAuditOptions>() ?? new();
+        return new SessionResponse(user == null ? null : UserMapper.ToResponse(user), antiforgery.GetAndStoreTokens(Context).RequestToken, configuration.GetValue<bool>("Demo:Enabled"), githubOptions.Value.IsConfigured, ai.IsConfigured);
     }
 
     public Task SignInAsync(User user)

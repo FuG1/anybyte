@@ -25,4 +25,9 @@ await using (var scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
 }
 
+if (app.Configuration.GetValue<bool>("InitializeOnly"))
+{
+    Console.WriteLine("Database initialization completed without starting the HTTP server.");
+    return;
+}
 app.Run();

@@ -31,6 +31,14 @@ public sealed class BrowserClient : IDisposable
         return session;
     }
 
+    public async Task<int> Status(string path, HttpMethod method, object body)
+    {
+        using var request = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body) };
+        request.Headers.Add("X-CSRF-TOKEN", csrf);
+        using var response = await http.SendAsync(request);
+        return (int)response.StatusCode;
+    }
+
     public async Task Register(string name)
     {
         await Session();

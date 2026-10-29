@@ -416,7 +416,7 @@ function Header() {
                         <MessageSquare size={16} />
                         Сообщения
                       </Link>
-                      {["Admin", "Moderator"].includes(
+                      {["Owner", "Admin", "Moderator"].includes(
                         session.user.role || "",
                       ) && (
                         <Link to="/admin">
@@ -464,9 +464,9 @@ function Header() {
               <>
                 <NavLink to="/dashboard">Мои проекты</NavLink>
                 <NavLink to="/profile">Профиль</NavLink>
-                {["Admin", "Moderator"].includes(session.user.role || "") && (
-                  <NavLink to="/admin">Модерация</NavLink>
-                )}
+                {["Owner", "Admin", "Moderator"].includes(
+                  session.user.role || "",
+                ) && <NavLink to="/admin">Модерация</NavLink>}
                 <button onClick={() => void logout()}>Выйти</button>
               </>
             ) : (

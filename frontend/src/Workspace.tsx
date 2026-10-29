@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { CodeAuditDetails } from "./CodeAuditDetails";
 import {
   Link,
   useNavigate,
@@ -306,9 +307,11 @@ export function Dashboard() {
                       {date(a.createdAt)} ·{" "}
                       {a.result?.mode === "demo"
                         ? "Демонстрационный отчёт"
-                        : a.result?.mode === "ai-assisted"
-                          ? "Статические факты + ИИ"
-                          : "Статический анализ"}
+                        : a.result?.mode === "ai-code"
+                          ? "ИИ-аудит кода"
+                          : a.result?.mode === "ai-assisted"
+                            ? "Статические факты + ИИ"
+                            : "Статический анализ"}
                     </p>
                     {a.error && (
                       <small className="review-reason">{a.error}</small>
@@ -397,15 +400,18 @@ function AuditReport({ report: r }: { report: Report }) {
           <h3>
             {r.mode === "demo"
               ? "Демонстрационный отчёт"
-              : r.mode === "ai-assisted"
-                ? "Статические факты с объяснением ИИ"
-                : "Статический отчёт"}
+              : r.mode === "ai-code"
+                ? "ИИ-аудит исходного кода"
+                : r.mode === "ai-assisted"
+                  ? "Статические факты с объяснением ИИ"
+                  : "Статический отчёт"}
           </h3>
           <p>{r.coverage}</p>
         </div>
         <span>
           {r.score}
           <small>/100</small>
+          <small>комплектация</small>
         </span>
       </div>
       <div className="report-meta">
@@ -421,6 +427,7 @@ function AuditReport({ report: r }: { report: Report }) {
           </span>
         )}
       </div>
+      {r.ai?.status && <CodeAuditDetails ai={r.ai} />}
       {[
         ["Наблюдаемые факты", r.facts, "facts"],
         ["Сильные стороны", r.strengths, "strengths"],
@@ -462,7 +469,7 @@ function AuditReport({ report: r }: { report: Report }) {
         <p>{r.valuation.explanation}</p>
         <p>{r.profitability}</p>
       </section>
-      {r.ai && (
+      {r.ai && !r.ai.status && (
         <section className="report-section">
           <h3>
             <Sparkles size={18} />
@@ -512,11 +519,13 @@ export function ProfilePage() {
           <h2>{u.name}</h2>
           <p>{u.email}</p>
           <span className="tag">
-            {u.role === "Admin"
-              ? "Администратор"
-              : u.role === "Moderator"
-                ? "Модератор"
-                : "Участник платформы"}
+            {u.role === "Owner"
+              ? "Владелец платформы"
+              : u.role === "Admin"
+                ? "Администратор"
+                : u.role === "Moderator"
+                  ? "Модератор"
+                  : "Участник платформы"}
           </span>
           <Link to={"/users/" + u.id} className="text-link">
             Открыть публичный профиль <ArrowUpRight size={14} />
@@ -1164,8 +1173,23 @@ type AdminData = {
   support: Support[];
   logs: Log[];
 };
+const adminRoleLabels: Record<string, string> = {
+  Owner: "Владелец платформы",
+  User: "Участник",
+  Moderator: "Модератор",
+  Admin: "Администратор",
+};
+const adminLogLabels: Record<string, string> = {
+  "grant-moderator": "Назначен модератор",
+  "revoke-moderator": "Снята роль модератора",
+  "grant-admin": "Назначен администратор",
+  "revoke-admin": "Снята роль администратора",
+  "grant-owner": "Назначен владелец платформы",
+  "revoke-owner": "Снята роль владельца",
+  "bootstrap-owner": "Назначен первый владелец",
+};
 export function AdminPage() {
-  const { session, version, toast } = useApp();
+  const { session, version, toast, refresh } = useApp();
   const [data, setData] = useState<AdminData>(),
     [error, setError] = useState(""),
     [tab, setTab] = useState("pending"),
@@ -1175,6 +1199,9 @@ export function AdminPage() {
       id: string;
       action: string;
       label: string;
+      expectedRole?: string;
+      userName?: string;
+      userBlocked?: boolean;
     }>(),
     [reason, setReason] = useState(""),
     [busy, setBusy] = useState(false);
@@ -1183,9 +1210,10 @@ export function AdminPage() {
       .then(setData)
       .catch((e) => setError(e.message));
   useEffect(() => {
-    if (["Admin", "Moderator"].includes(session.user?.role || "")) void load();
+    if (["Owner", "Admin", "Moderator"].includes(session.user?.role || ""))
+      void load();
   }, [version, session.user?.id]);
-  if (!["Admin", "Moderator"].includes(session.user?.role || ""))
+  if (!["Owner", "Admin", "Moderator"].includes(session.user?.role || ""))
     return (
       <div className="container">
         <Empty
@@ -1196,7 +1224,21 @@ export function AdminPage() {
     );
   const open = (type: string, id: string, value: string, label: string) => {
     setReason("");
-    setAction({ type, id, action: value, label });
+    const targetUser =
+      type === "role" || type === "platformRole"
+        ? data?.users.find((user) => user.id === id)
+        : undefined;
+    setAction({
+      type,
+      id,
+      action: value,
+      label,
+      expectedRole: targetUser?.role,
+      userBlocked: targetUser?.blocked,
+      userName: targetUser
+        ? `${targetUser.name} (${targetUser.email})`
+        : undefined,
+    });
   };
   const moderate = async (id: string, action: string, reason?: string) => {
     await post("/admin/projects/" + id, {
@@ -1217,7 +1259,25 @@ export function AdminPage() {
         await moderate(action.id, action.action, reason);
       else if (action.type === "user")
         await post("/admin/users/" + action.id, { reason });
-      else await post("/admin/reports/" + action.id, { reason });
+      else if (action.type === "role")
+        await put("/admin/users/" + action.id + "/role", {
+          role: action.action,
+          expectedRole: action.expectedRole,
+          reason,
+        });
+      else if (action.type === "platformRole") {
+        await put("/admin/users/" + action.id + "/platform-role", {
+          role: action.action,
+          expectedRole: action.expectedRole,
+          reason,
+        });
+        if (action.id === session.user?.id) {
+          await refresh();
+          toast("Ваша роль изменена. Войдите заново.");
+          setAction(undefined);
+          return;
+        }
+      } else await post("/admin/reports/" + action.id, { reason });
       await load();
       setAction(undefined);
       toast("Изменения сохранены");
@@ -1229,6 +1289,12 @@ export function AdminPage() {
   };
   const match = (value: string) =>
     value.toLowerCase().includes(search.toLowerCase());
+  const isOwner = session.user?.role === "Owner";
+  const activeOwners =
+    data?.users.filter((user) => user.role === "Owner" && !user.blocked)
+      .length || 0;
+  const lastOwner = (user: AdminUser) =>
+    user.role === "Owner" && !user.blocked && activeOwners <= 1;
   return (
     <div className="container admin-page">
       <div className="page-heading">
@@ -1242,9 +1308,7 @@ export function AdminPage() {
           </h1>
           <p>Прозрачная модерация, безопасное сообщество.</p>
         </div>
-        <span className="tag">
-          {session.user?.role === "Admin" ? "Администратор" : "Модератор"}
-        </span>
+        <span className="tag">{adminRoleLabels[session.user?.role || ""]}</span>
       </div>
       {error && <ErrorBox>{error}</ErrorBox>}
       <div className="admin-stats">
@@ -1404,7 +1468,9 @@ export function AdminPage() {
                             <EyeOff size={17} />
                           </button>
                         )}
-                        {session.user?.role === "Admin" && (
+                        {["Owner", "Admin"].includes(
+                          session.user?.role || "",
+                        ) && (
                           <button
                             className="icon-button danger"
                             aria-label={"Удалить " + p.title}
@@ -1428,7 +1494,15 @@ export function AdminPage() {
           ) : tab === "users" ? (
             <div className="admin-users">
               {data.users
-                .filter((u) => match(u.name + " " + u.email))
+                .filter((u) =>
+                  match(
+                    u.name +
+                      " " +
+                      u.email +
+                      " " +
+                      (adminRoleLabels[u.role] || u.role),
+                  ),
+                )
                 .map((u) => (
                   <div key={u.id}>
                     <Avatar name={u.name} />
@@ -1436,27 +1510,101 @@ export function AdminPage() {
                       <strong>{u.name}</strong>
                       <small>{u.email}</small>
                     </div>
-                    <span className="tag">{u.role}</span>
+                    <span className="tag">
+                      {adminRoleLabels[u.role] || u.role}
+                    </span>
                     <span className={u.blocked ? "danger" : "muted"}>
                       {u.blocked ? "Заблокирован" : "Активен"}
                     </span>
-                    {session.user?.role === "Admin" && u.role !== "Admin" && (
-                      <Button
-                        variant="small secondary"
-                        onClick={() =>
-                          open(
-                            "user",
-                            u.id,
-                            "block",
-                            u.blocked
-                              ? "Разблокировать пользователя"
-                              : "Заблокировать пользователя",
-                          )
-                        }
-                      >
-                        <Ban size={14} />
-                        {u.blocked ? "Разблокировать" : "Заблокировать"}
-                      </Button>
+                    {(isOwner ||
+                      (session.user?.role === "Admin" &&
+                        !["Owner", "Admin"].includes(u.role))) && (
+                      <div className="admin-user-actions">
+                        {isOwner ? (
+                          <Button
+                            variant="small secondary"
+                            disabled={
+                              busy ||
+                              lastOwner(u) ||
+                              (u.blocked && u.role === "User")
+                            }
+                            title={
+                              lastOwner(u)
+                                ? "Сначала назначьте другого владельца"
+                                : u.blocked && u.role === "User"
+                                  ? "Сначала разблокируйте пользователя"
+                                  : undefined
+                            }
+                            onClick={() =>
+                              open(
+                                "platformRole",
+                                u.id,
+                                u.blocked || ["Owner", "Admin"].includes(u.role)
+                                  ? "User"
+                                  : "Admin",
+                                "Изменить роль пользователя",
+                              )
+                            }
+                          >
+                            <Shield size={14} />
+                            Изменить роль
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="small secondary"
+                            disabled={
+                              busy || (u.blocked && u.role !== "Moderator")
+                            }
+                            title={
+                              u.blocked && u.role !== "Moderator"
+                                ? "Сначала разблокируйте пользователя"
+                                : undefined
+                            }
+                            onClick={() =>
+                              open(
+                                "role",
+                                u.id,
+                                u.role === "Moderator" ? "User" : "Moderator",
+                                u.role === "Moderator"
+                                  ? "Снять роль модератора"
+                                  : "Назначить модератором",
+                              )
+                            }
+                          >
+                            <Shield size={14} />
+                            {u.role === "Moderator"
+                              ? "Снять роль модератора"
+                              : "Назначить модератором"}
+                          </Button>
+                        )}
+                        {u.id !== session.user?.id && (
+                          <Button
+                            variant="small secondary"
+                            disabled={busy || lastOwner(u)}
+                            title={
+                              lastOwner(u)
+                                ? "Нельзя заблокировать последнего владельца"
+                                : undefined
+                            }
+                            onClick={() =>
+                              open(
+                                "user",
+                                u.id,
+                                "block",
+                                u.blocked
+                                  ? "Разблокировать пользователя"
+                                  : "Заблокировать пользователя",
+                              )
+                            }
+                          >
+                            <Ban size={14} />
+                            {u.blocked ? "Разблокировать" : "Заблокировать"}
+                          </Button>
+                        )}
+                        {lastOwner(u) && (
+                          <small>Последний активный владелец</small>
+                        )}
+                      </div>
                     )}
                   </div>
                 ))}
@@ -1565,18 +1713,32 @@ export function AdminPage() {
           ) : (
             <>
               {data.logs.filter((l) =>
-                match(l.action + " " + l.reason + " " + l.target),
+                match(
+                  (adminLogLabels[l.action] || l.action) +
+                    " " +
+                    l.reason +
+                    " " +
+                    l.target,
+                ),
               ).length ? (
                 <div className="admin-log-list">
                   {data.logs
                     .filter((l) =>
-                      match(l.action + " " + l.reason + " " + l.target),
+                      match(
+                        (adminLogLabels[l.action] || l.action) +
+                          " " +
+                          l.reason +
+                          " " +
+                          l.target,
+                      ),
                     )
                     .map((l) => (
                       <div key={l.id}>
                         <Shield size={16} />
                         <div>
-                          <strong>{l.action}</strong>
+                          <strong>
+                            {adminLogLabels[l.action] || l.action}
+                          </strong>
                           <span>{l.reason || "Без комментария"}</span>
                           <code>{l.target}</code>
                         </div>
@@ -1599,8 +1761,57 @@ export function AdminPage() {
         </div>
       )}
       {action && (
-        <Modal title={action.label} onClose={() => setAction(undefined)}>
+        <Modal
+          title={action.label}
+          onClose={() => {
+            if (!busy) setAction(undefined);
+          }}
+        >
           <form className="form-stack" onSubmit={submit}>
+            {(action.type === "role" || action.type === "platformRole") && (
+              <div className="notice">
+                <p>
+                  Пользователь: <strong>{action.userName}</strong>. Новая роль:{" "}
+                  <strong>{adminRoleLabels[action.action]}</strong>.
+                  {action.action === "Moderator" &&
+                    " Будет доступна модерация объявлений, жалоб и обращений в поддержку."}{" "}
+                  {action.action === "Admin" &&
+                    " Будет доступно управление модераторами, блокировками пользователей и удалением объявлений. "}
+                  {action.action === "Owner" &&
+                    " Владелец получает управление администраторами и другими владельцами платформы. "}
+                  Изменение и причина сохранятся в журнале. Пользователю
+                  потребуется повторный вход.
+                </p>
+              </div>
+            )}
+            {action.type === "platformRole" && (
+              <label>
+                Новая роль
+                <select
+                  value={action.action}
+                  onChange={(e) =>
+                    setAction((current) =>
+                      current
+                        ? { ...current, action: e.target.value }
+                        : current,
+                    )
+                  }
+                  disabled={busy}
+                >
+                  {Object.entries(adminRoleLabels)
+                    .filter(
+                      ([role]) =>
+                        role !== action.expectedRole &&
+                        (!action.userBlocked || role === "User"),
+                    )
+                    .map(([role, label]) => (
+                      <option key={role} value={role}>
+                        {label}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
             {action.action === "delete" && (
               <div className="notice">
                 Объявление будет удалено из каталога, исходный ZIP удалится с
@@ -1608,7 +1819,9 @@ export function AdminPage() {
               </div>
             )}
             <label>
-              Причина или решение
+              {action.type === "role" || action.type === "platformRole"
+                ? "Причина изменения роли"
+                : "Причина или решение"}
               <textarea
                 required
                 minLength={3}
