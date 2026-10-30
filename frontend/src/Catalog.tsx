@@ -41,32 +41,9 @@ type Result = {
 
 export function Home() {
   const { favorites, toggleFavorite, version } = useApp();
-  const [result, setResult] = useState<Result>(),
-    [featured, setFeatured] = useState<Project[]>([]),
-    [error, setError] = useState(""),
-    [search, setSearch] = useState(""),
-    [category, setCategory] = useState(""),
-    [sort, setSort] = useState("popular");
+  const [featured, setFeatured] = useState<Project[]>([]),
+    [search, setSearch] = useState("");
   const nav = useNavigate();
-  useEffect(() => {
-    let alive = true;
-    setError("");
-    api<Result>(
-      "/projects?size=6&sort=" +
-        sort +
-        "&category=" +
-        encodeURIComponent(category),
-    )
-      .then((d) => {
-        if (alive) setResult(d);
-      })
-      .catch((e) => {
-        if (alive) setError(e.message);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [category, sort, version]);
   useEffect(() => {
     api<Result>("/projects?featured=true&size=3")
       .then((d) => setFeatured(d.items))
@@ -83,7 +60,7 @@ export function Home() {
           <div className="hero-copy">
             <span className="eyebrow">
               <i />
-              ДЛЯ ИДЕЙ, КОТОРЫЕ ЗАСЛУЖИВАЮТ ПРОДОЛЖЕНИЯ
+              МЕСТО ДЛЯ ХОРОШИХ ПРОЕКТОВ
             </span>
             <h1>
               У хорошего кода
@@ -94,7 +71,7 @@ export function Home() {
               </span>
             </h1>
             <p>
-              Найдите проект с потенциалом. Или передайте свой
+              Найдите проект, который хочется развивать. Или передайте свой
               <br className="desktop-break" /> тому, кто сделает следующий шаг.
             </p>
             <div className="hero-buttons">
@@ -104,17 +81,6 @@ export function Home() {
               <Link to="/projects/new" className="hero-secondary">
                 Продать свой <ArrowRight size={17} />
               </Link>
-            </div>
-            <div className="hero-proof">
-              <span className="proof-avatars">
-                <span>АМ</span>
-                <span>НC</span>
-                <span>МВ</span>
-              </span>
-              <div>
-                <strong>От разработчиков — разработчикам</strong>
-                <span>Рабочий код. Новые возможности.</span>
-              </div>
             </div>
           </div>
           <HeroArt />
@@ -138,25 +104,7 @@ export function Home() {
             Фильтры
           </Link>
         </div>
-        <div className="category-chips">
-          <button
-            className={!category ? "active" : ""}
-            onClick={() => setCategory("")}
-          >
-            <Layers size={15} />
-            Все проекты
-          </button>
-          {categories.map((c) => (
-            <button
-              className={category === c ? "active" : ""}
-              key={c}
-              onClick={() => setCategory(category === c ? "" : c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        {!category && featured.length > 0 && (
+        {featured.length > 0 && (
           <section className="section featured-section">
             <div className="section-heading">
               <div>
@@ -166,7 +114,7 @@ export function Home() {
                 <h2>Хороший код. Большие возможности.</h2>
               </div>
               <Link className="text-link" to="/catalog?featured=true">
-                Все избранные <ArrowUpRight size={17} />
+                Смотреть все <ArrowUpRight size={17} />
               </Link>
             </div>
             <div className="project-grid">
@@ -181,111 +129,34 @@ export function Home() {
             </div>
           </section>
         )}
-        <section className="section feed-section">
-          <div className="section-heading">
-            <div>
-              <h2>
-                {category || "Проекты с новой главой"}{" "}
-                <span className="count-label">{result?.total ?? "…"}</span>
-              </h2>
-              <p>Не начинайте с нуля. Начните с хорошей основы.</p>
-            </div>
-            <label className="sort-label">
-              Сначала{" "}
-              <select
-                aria-label="Сортировка"
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-              >
-                <option value="popular">Популярные</option>
-                <option value="new">Новые</option>
-                <option value="price-asc">Недорогие</option>
-                <option value="price-desc">Дорогие</option>
-                <option value="audit">С высоким аудитом</option>
-              </select>
-            </label>
+        <section className="home-benefits" aria-label="Преимущества Anybyte">
+          <div className="home-benefit-card buyer">
+            <span className="home-benefit-label">Для покупателя</span>
+            <h2>Начните с работающей основы</h2>
+            <p>Выбирайте проект по делу: смотрите состав, задавайте вопросы и понимайте, что получаете.</p>
+            <ul>
+              <li>Экономите время на старте</li>
+              <li>Видите стек и состояние проекта</li>
+              <li>Обсуждаете детали напрямую с автором</li>
+            </ul>
+            <Link className="button home-benefit-action" to="/catalog">
+              Купить проект <ArrowRight size={16} />
+            </Link>
           </div>
-          {error ? (
-            <ErrorBox>{error}</ErrorBox>
-          ) : !result ? (
-            <Loading />
-          ) : result.items.length ? (
-            <div className="project-grid">
-              {result.items.map((p) => (
-                <ProjectCard
-                  key={p.id}
-                  project={p}
-                  favorite={favorites.includes(p.id)}
-                  onFavorite={toggleFavorite}
-                />
-              ))}
-            </div>
-          ) : (
-            <Empty
-              title="Проекты скоро появятся"
-              description="Попробуйте выбрать другую категорию."
-            />
-          )}
-          <div className="section-bottom">
+          <div className="home-benefit-card seller">
+            <span className="home-benefit-label">Для продавца</span>
+            <h2>Дайте своей работе продолжение</h2>
+            <p>Разместите проект и найдите человека, который сможет развить вашу идею дальше.</p>
+            <ul>
+              <li>Общаетесь с заинтересованными людьми</li>
+              <li>Освобождаете время для следующего проекта</li>
+            </ul>
             <Link
-              className="button secondary"
-              to={
-                "/catalog" +
-                (category ? "?category=" + encodeURIComponent(category) : "")
-              }
+              className="button lime home-benefit-action"
+              to="/projects/new"
             >
-              Больше проектов <ArrowRight size={17} />
+              Продать проект <ArrowUpRight size={16} />
             </Link>
-            <span>Ваш следующий большой проект где-то здесь.</span>
-          </div>
-        </section>
-        <section className="seller-banner">
-          <div>
-            <span className="eyebrow">ВАШ КОД МОЖЕТ БОЛЬШЕ</span>
-            <h2>
-              Поставили проект на паузу?
-              <br />
-              Дайте ему новый старт.
-            </h2>
-            <p>
-              Для вас — завершённая история.
-              <br />
-              Для кого-то — начало большого дела.
-            </p>
-            <Link className="button lime" to="/projects/new">
-              Выставить проект <ArrowUpRight size={18} />
-            </Link>
-          </div>
-          <div className="seller-banner-art" aria-hidden="true">
-            <Code2 />
-            <span>
-              next
-              <br />
-              chapter<span>↗</span>
-            </span>
-          </div>
-        </section>
-        <section className="trust-row">
-          <div>
-            <ShieldCheck />
-            <span>
-              <strong>Больше прозрачности</strong>
-              <small>Аудит, стек и состав активов</small>
-            </span>
-          </div>
-          <div>
-            <GitBranch />
-            <span>
-              <strong>Код остаётся приватным</strong>
-              <small>Публикация не открывает исходники</small>
-            </span>
-          </div>
-          <div>
-            <MessageSquare />
-            <span>
-              <strong>Общение напрямую</strong>
-              <small>Обсудите детали с автором</small>
-            </span>
           </div>
         </section>
       </div>

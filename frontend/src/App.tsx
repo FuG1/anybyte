@@ -78,7 +78,10 @@ export default function App() {
     [version, setVersion] = useState(0),
     [authOpen, setAuthOpen] = useState(false),
     [toastText, setToastText] = useState(""),
-    [sessionError, setSessionError] = useState("");
+    [sessionError, setSessionError] = useState(""),
+    [cookiesVisible, setCookiesVisible] = useState(
+      () => localStorage.getItem("anybyte-cookie-consent") !== "accepted",
+    );
   const pending = useRef<(() => void) | undefined>(undefined);
   const location = useLocation();
   const refresh = useCallback(async () => {
@@ -304,6 +307,14 @@ export default function App() {
         )}
       </main>
       {!session.user?.blocked && <Footer />}
+      {cookiesVisible && (
+        <CookieNotice
+          onAccept={() => {
+            localStorage.setItem("anybyte-cookie-consent", "accepted");
+            setCookiesVisible(false);
+          }}
+        />
+      )}
       {authOpen && (
         <AuthModal
           onClose={() => {
@@ -328,6 +339,21 @@ export default function App() {
         </div>
       )}
     </AppContext.Provider>
+  );
+}
+function CookieNotice({ onAccept }: { onAccept: () => void }) {
+  return (
+    <aside className="cookie-notice" role="dialog" aria-label="Уведомление о cookie">
+      <div>
+        <strong>Мы используем cookie</strong>
+        <p>
+          Они нужны для работы входа, сессии и сохранения настроек сайта.
+        </p>
+      </div>
+      <button className="button small" onClick={onAccept}>
+        Понятно
+      </button>
+    </aside>
   );
 }
 function Header() {
@@ -375,9 +401,6 @@ function Header() {
           <nav className="desktop-nav" aria-label="Основная навигация">
             <NavLink to="/catalog">Каталог проектов</NavLink>
             <NavLink to="/how-it-works">Как это работает</NavLink>
-            <NavLink to="/how-it-works#ai">
-              ИИ-аудит <span className="nav-new">NEW</span>
-            </NavLink>
           </nav>
           <div className="header-actions">
             <Link
@@ -506,7 +529,7 @@ function Header() {
         {menu && (
           <nav className="mobile-nav">
             <NavLink to="/catalog">Каталог проектов</NavLink>
-            <NavLink to="/how-it-works">Как это работает и ИИ-аудит</NavLink>
+            <NavLink to="/how-it-works">Как это работает</NavLink>
             <NavLink to="/favorites">Избранное</NavLink>
             <NavLink to="/messages">Сообщения</NavLink>
             {session.user ? (
