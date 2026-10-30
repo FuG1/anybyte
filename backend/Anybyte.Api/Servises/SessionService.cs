@@ -2,12 +2,16 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
+using Anybyte.Configuration;
+using Microsoft.Extensions.Options;
 
 namespace Anybyte.Servises;
 public sealed class SessionService(
     AppDb db,
     IAccessService access,
+    IUserBanService bans,
     IConfiguration configuration,
+    IOptions<GitHubOptions> githubOptions,
     IAntiforgery antiforgery,
     IHttpContextAccessor accessor) : ISessionService
 {
@@ -16,7 +20,9 @@ public sealed class SessionService(
     public async Task<SessionResponse> GetAsync()
     {
         var user = await db.Users.FindAsync(access.UserId);
-        return new SessionResponse(user == null ? null : UserMapper.ToResponse(user), antiforgery.GetAndStoreTokens(Context).RequestToken, configuration.GetValue<bool>("Demo:Enabled"), !string.IsNullOrEmpty(configuration["GitHub:ClientId"]), configuration.GetValue<bool>("AI:Enabled") && !string.IsNullOrEmpty(configuration["AI:ApiKey"]));
+        var ai = configuration.GetSection("AI").Get<AiAuditOptions>() ?? new();
+        Context.Response.Headers.CacheControl = "no-store";
+        return new SessionResponse(user == null ? null : UserMapper.ToResponse(user, await bans.GetAsync(user)), antiforgery.GetAndStoreTokens(Context).RequestToken, configuration.GetValue<bool>("Demo:Enabled"), githubOptions.Value.IsConfigured, ai.IsConfigured);
     }
 
     public Task SignInAsync(User user)

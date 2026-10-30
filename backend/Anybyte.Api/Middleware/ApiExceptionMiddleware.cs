@@ -9,6 +9,12 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
         {
             await next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The browser disconnected or explicitly aborted its request. There is no client to send JSON to.
+            if (!context.Response.HasStarted)
+                context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+        }
         catch (ApiException exception)
         {
             await WriteErrorAsync(context, exception.Status, exception.Message);
@@ -33,9 +39,16 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
         int status,
         string message)
     {
-        if (context.Response.HasStarted)
+        if (context.Response.HasStarted || context.RequestAborted.IsCancellationRequested)
             return;
         context.Response.StatusCode = status;
-        await context.Response.WriteAsJsonAsync(new { error = message });
+        try
+        {
+            await context.Response.WriteAsJsonAsync(new { error = message }, context.RequestAborted);
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The client may disconnect while the error response is being written.
+        }
     }
 }

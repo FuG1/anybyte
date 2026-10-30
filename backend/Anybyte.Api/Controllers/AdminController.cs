@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace Anybyte.Controllers;
 [ApiController]
 [Route("api/admin")]
-[Authorize(Roles = "Admin,Moderator")]
+[Authorize(Roles = "Owner,Admin,Moderator")]
 public sealed class AdminController(IAdminService service) : ControllerBase
 {
     [HttpGet]
@@ -21,10 +21,10 @@ public sealed class AdminController(IAdminService service) : ControllerBase
     }
 
     [HttpPost("users/{id:guid}")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> ToggleUserBlock([FromRoute] Guid id, [FromBody] ReasonRequest request)
+    [Authorize(Roles = "Owner,Admin")]
+    public async Task<IActionResult> SetUserBlock([FromRoute] Guid id, [FromBody] UserBlockRequest request)
     {
-        await service.ToggleUserBlockAsync(id, request);
+        await service.SetUserBlockAsync(id, request);
         return Ok();
     }
 
@@ -35,10 +35,26 @@ public sealed class AdminController(IAdminService service) : ControllerBase
         return Ok();
     }
 
+    [HttpPut("users/{id:guid}/role")]
+    [Authorize(Roles = "Owner,Admin")]
+    public async Task<IActionResult> ChangeUserRole([FromRoute] Guid id, [FromBody] UserRoleRequest request)
+    {
+        await service.ChangeUserRoleAsync(id, request);
+        return NoContent();
+    }
+
     [HttpPost("support/{id:guid}/close")]
     public async Task<IActionResult> CloseSupport([FromRoute] Guid id)
     {
         await service.CloseSupportAsync(id);
         return Ok();
+    }
+
+    [HttpPut("users/{id:guid}/platform-role")]
+    [Authorize(Roles = "Owner")]
+    public async Task<IActionResult> ChangePlatformRole([FromRoute] Guid id, [FromBody] PlatformRoleRequest request)
+    {
+        await service.ChangePlatformRoleAsync(id, request);
+        return NoContent();
     }
 }

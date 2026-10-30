@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -32,6 +37,8 @@ import {
   Info,
 } from "lucide-react";
 import { api, post, put, upload } from "./api";
+import { GitHubRepositoryPicker } from "./GitHubRepositoryPicker";
+import { githubRepositoryUrl } from "./github";
 import { useApp } from "./App";
 import type { Project, Audit } from "./types";
 import { money, date, categories, stages } from "./types";
@@ -228,13 +235,13 @@ export function ProjectPage() {
                 <p className="prose">{p.dependencies}</p>
                 {p.repository && (
                   <a
-                    className="text-link"
-                    href={"https://github.com/" + p.repository}
+                    className="text-link repository-url"
+                    href={githubRepositoryUrl(p.repository)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     <Github size={17} />
-                    {p.repository}
+                    {githubRepositoryUrl(p.repository)}
                     <ArrowUpRight size={16} />
                   </a>
                 )}
@@ -254,9 +261,7 @@ export function ProjectPage() {
                   <div>
                     <span className="section-kicker">
                       <Sparkles size={15} />
-                      {p.source === "demo"
-                        ? "ДЕМОНСТРАЦИЯ"
-                        : "СТАТИЧЕСКАЯ ПРОВЕРКА"}
+                      {p.source === "demo" ? "ДЕМОНСТРАЦИЯ" : "ОБЗОР ПРОЕКТА"}
                     </span>
                     <h2>Больше контекста. Меньше догадок.</h2>
                   </div>
@@ -270,14 +275,14 @@ export function ProjectPage() {
                   Дата аудита: {date(p.auditAt)} · Уверенность:{" "}
                   {p.source === "demo"
                     ? "демонстрация"
-                    : "низкая, статические признаки"}
+                    : "ограниченная; выводы требуют проверки"}
                 </p>
                 <div className="notice">
                   <Info size={19} />
                   <p>
                     {p.source === "demo"
                       ? "Этот балл и выводы вымышлены и показывают возможности интерфейса. Реального анализа репозитория не было."
-                      : "Баллы отражают статические признаки документации, тестов и конфигурации. Они не подтверждают качество кода и отсутствие уязвимостей. Полный отчёт с датой и фактами доступен владельцу."}
+                      : "Балл отражает комплектацию: документацию, признаки тестов и конфигурацию. Если выполнено ИИ-ревью кода, его замечания требуют проверки человеком. Полный отчёт с покрытием и цитатами доступен автору аудита."}
                   </p>
                 </div>
                 <div className="audit-checklist">
@@ -486,10 +491,13 @@ export function Editor() {
   const { id } = useParams();
   const { session, version, toast } = useApp();
   const nav = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedRepository = githubRepositoryUrl(
+    searchParams.get("repository"),
+  );
   const [p, setP] = useState<Project>(),
     [form, setForm] = useState<ListingForm>(defaults),
-    [repo, setRepo] = useState(""),
-    [repos, setRepos] = useState<{ name: string; private: boolean }[]>([]),
+    [repo, setRepo] = useState(requestedRepository),
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
     [sourceTab, setSourceTab] = useState("github"),
@@ -498,10 +506,25 @@ export function Editor() {
     [loading, setLoading] = useState(!!id);
   const change = <K extends keyof ListingForm>(key: K, value: ListingForm[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
+  const selectRepository = (url: string) => {
+    setRepo(url);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (url) next.set("repository", url);
+        else next.delete("repository");
+        return next;
+      },
+      { replace: true },
+    );
+  };
   useEffect(() => {
-    if (id)
-      api<Project>("/projects/" + id)
+    if (id && p?.id !== id) {
+      const controller = new AbortController();
+      setLoading(true);
+      api<Project>("/projects/" + id, { signal: controller.signal })
         .then((project) => {
+          if (controller.signal.aborted) return;
           if (project.sellerId !== session.user?.id)
             throw new Error("Редактировать проект может только владелец");
           setP(project);
@@ -520,11 +543,21 @@ export function Editor() {
             screenshots: project.screenshots,
             demoUrl: project.demoUrl || "",
           });
-          setRepo(project.repository || "");
+          setRepo(
+            requestedRepository || githubRepositoryUrl(project.repository),
+          );
+          setSourceTab(project.source === "zip" ? "zip" : "github");
+          setLoading(false);
         })
-        .catch((e) => setError(e.message))
-        .finally(() => setLoading(false));
-  }, [id]);
+        .catch((e) => {
+          if (!controller.signal.aborted) {
+            setError(e.message);
+            setLoading(false);
+          }
+        });
+      return () => controller.abort();
+    }
+  }, [id, p?.id, session.user?.id, requestedRepository]);
   useEffect(() => {
     if (p?.id)
       api("/dashboard")
@@ -537,7 +570,11 @@ export function Editor() {
     if (p) return p;
     const draft = await post<Project>("/projects", {
       ...form,
-      title: form.title || "Новый проект",
+      title:
+        form.title ||
+        (sourceTab === "github" && githubRepositoryUrl(repo)
+          ? repo.split("/").filter(Boolean).pop()
+          : "Новый проект"),
       tagline: form.tagline || "Описание нового программного проекта",
       description:
         form.description ||
@@ -560,6 +597,8 @@ export function Editor() {
   }
   const sourceUpdate = (project: Project) => {
     setP(project);
+    setRepo(githubRepositoryUrl(project.repository));
+    nav("/projects/" + project.id + "/edit", { replace: true });
     toast("Источник подключён. Языки и стек обновлены.");
   };
   const save = async (submit: boolean) => {
@@ -661,6 +700,10 @@ export function Editor() {
                     <input
                       value={repo}
                       onChange={(e) => setRepo(e.target.value)}
+                      onBlur={() => {
+                        const url = githubRepositoryUrl(repo);
+                        if (url) selectRepository(url);
+                      }}
                       placeholder="https://github.com/you/project"
                     />
                     <Button
@@ -673,7 +716,7 @@ export function Editor() {
                           sourceUpdate(
                             await post(
                               "/projects/" + draft.id + "/repository",
-                              { repository: repo, private: false },
+                              { repository: repo },
                             ),
                           );
                           if (!form.title)
@@ -692,34 +735,11 @@ export function Editor() {
                   Для приватных репозиториев установите GitHub App только на
                   выбранные проекты с read-only доступом к Contents и Metadata.
                 </p>
-                {session.githubConfigured && (
-                  <button
-                    type="button"
-                    className="text-link"
-                    onClick={() =>
-                      void action("repos", async () =>
-                        setRepos(await api("/github/repositories")),
-                      )
-                    }
-                  >
-                    Выбрать из доступных репозиториев <ChevronRight size={14} />
-                  </button>
-                )}
-                {repos.length > 0 && (
-                  <select
-                    aria-label="Доступные репозитории"
-                    onChange={(e) => setRepo(e.target.value)}
-                    value={repo}
-                  >
-                    <option value="">Выберите репозиторий</option>
-                    {repos.map((r) => (
-                      <option key={r.name} value={r.name}>
-                        {r.private ? "🔒 " : ""}
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                <GitHubRepositoryPicker
+                  value={repo}
+                  onChange={selectRepository}
+                  disabled={!!busy}
+                />
                 {session.demo && (
                   <div className="demo-source">
                     <span>
@@ -788,11 +808,21 @@ export function Editor() {
                 <CheckCircle2 size={19} />
                 <div>
                   <strong>
-                    {p.source === "demo"
-                      ? "Демонстрационный источник"
-                      : p.source === "zip"
-                        ? "ZIP-архив подключён"
-                        : p.repository}
+                    {p.source === "demo" ? (
+                      "Демонстрационный источник"
+                    ) : p.source === "zip" ? (
+                      "ZIP-архив подключён"
+                    ) : (
+                      <a
+                        className="text-link repository-url"
+                        href={githubRepositoryUrl(p.repository)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {githubRepositoryUrl(p.repository)}{" "}
+                        <ExternalLink size={15} />
+                      </a>
+                    )}
                   </strong>
                   <span>
                     {p.source === "demo"
@@ -1080,14 +1110,16 @@ export function Editor() {
               <span>05</span>
               <div>
                 <h2>Добавьте контекста с аудитом</h2>
-                <p>Фоновая проверка сохранит результат в кабинете.</p>
+                <p>Ревью кода с проблемами, строками и рекомендациями.</p>
               </div>
               <Sparkles size={21} />
             </div>
             <p className="muted">
-              Статический анализ работает без внешнего ключа. Он проверяет
-              состав файлов и конфигурацию, но не выполняет код. Цена и
-              рентабельность без достаточных данных не рассчитываются.
+              ИИ изучает содержимое исходников, ищет ошибки логики, риски
+              безопасности, проблемы архитектуры и даёт рекомендации с указанием
+              файлов и строк. Покрытие зависит от лимитов объёма; оно указано в
+              отчёте. Код не выполняется. Без согласия доступна только проверка
+              состава файлов.
             </p>
             <label className="checkbox-label">
               <input
@@ -1096,12 +1128,19 @@ export function Editor() {
                 onChange={(e) => setAiConsent(e.target.checked)}
                 disabled={!session.aiConfigured}
               />
-              Разрешаю отправить ИИ-провайдеру агрегированные факты. Исходный
-              код, пути и секреты не передаются.
+              Разрешаю передать Selectel Token Factory фрагменты исходного кода
+              и пути файлов для этого аудита, в том числе из приватного
+              репозитория.
             </label>
+            <p className="hint">
+              Чувствительные файлы исключаются, обнаруженные секреты
+              маскируются. Фильтр не гарантирует удаления всех секретов — перед
+              запуском проверьте исходники. Полный отчёт приватен. Запросы к ИИ
+              расходуют лимит API платформы.
+            </p>
             {!session.aiConfigured && (
               <p className="hint">
-                ИИ-провайдер не настроен. Доступен статический анализ;
+                Selectel Token Factory не настроен. Доступен статический анализ;
                 демо-источники получают вымышленный демо-отчёт.
               </p>
             )}
@@ -1119,6 +1158,8 @@ export function Editor() {
                 void action("audit", async () => {
                   const data = await post("/projects/" + p!.id + "/audits", {
                     aiConsent,
+                    sourceCodeConsent: aiConsent,
+                    aiProvider: "Selectel",
                   });
                   setAudit({
                     id: data.id,
@@ -1127,6 +1168,7 @@ export function Editor() {
                     createdAt: new Date().toISOString(),
                   });
                   toast("Аудит поставлен в очередь");
+                  setAiConsent(false);
                 })
               }
             >
@@ -1135,7 +1177,9 @@ export function Editor() {
                 ? "Анализируем…"
                 : audit?.status === "queued"
                   ? "В очереди…"
-                  : "Запустить аудит"}
+                  : aiConsent
+                    ? "Запустить ИИ-аудит кода"
+                    : "Проверить состав файлов"}
             </Button>
             {audit?.status === "completed" && (
               <div className="connected-source">
@@ -1144,7 +1188,9 @@ export function Editor() {
                   Аудит завершён ·{" "}
                   {audit.result?.mode === "demo"
                     ? "демонстрация"
-                    : "статические факты"}
+                    : audit.result?.mode === "ai-code"
+                      ? "ИИ-ревью кода"
+                      : "статические факты"}
                 </span>
                 <Link to="/dashboard?tab=audits" className="text-link">
                   Отчёт <ArrowUpRight size={14} />

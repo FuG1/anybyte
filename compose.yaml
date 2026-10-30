@@ -24,14 +24,26 @@ services:
       ConnectionStrings__Default: "Host=db;Database=anybyte;Username=anybyte;Password=${POSTGRES_PASSWORD}"
       AllowedHosts: ${ALLOWED_HOSTS:-localhost;127.0.0.1}
       App__Origin: ${APP_ORIGIN:-https://localhost}
+      ReverseProxy__KnownProxies__0: ${TRUSTED_PROXY_IP:-}
       GitHub__ClientId: ${GITHUB_CLIENT_ID:-}
       GitHub__ClientSecret: ${GITHUB_CLIENT_SECRET:-}
       GitHub__CallbackUrl: ${GITHUB_CALLBACK_URL:-https://localhost/api/github/callback}
+      GitHub__AppSlug: ${GITHUB_APP_SLUG:-}
       AI__Enabled: ${AI_ENABLED:-false}
+      AI__Provider: ${AI_PROVIDER:-}
       AI__ApiKey: ${AI_API_KEY:-}
       AI__Model: ${AI_MODEL:-}
+      AI__MaxSourceCharacters: ${AI_MAX_SOURCE_CHARACTERS:-160000}
+      AI__MaxRequests: ${AI_MAX_REQUESTS:-4}
+      AI__MaxBatchCharacters: ${AI_MAX_BATCH_CHARACTERS:-16000}
+      AI__RequestTimeoutSeconds: ${AI_REQUEST_TIMEOUT_SECONDS:-300}
+      AI__MaxOutputTokens: ${AI_MAX_OUTPUT_TOKENS:-16384}
+      AI__DisableThinking: ${AI_DISABLE_THINKING:-false}
+      AI__ReasoningEffort: ${AI_REASONING_EFFORT:-medium}
       BootstrapAdmin__Email: ${ADMIN_EMAIL:-}
       BootstrapAdmin__Password: ${ADMIN_PASSWORD:-}
+      BootstrapOwner__Email: ${OWNER_EMAIL:-}
+      BootstrapOwner__Password: ${OWNER_PASSWORD:-}
     volumes:
       - uploads:/app/App_Data
     depends_on:

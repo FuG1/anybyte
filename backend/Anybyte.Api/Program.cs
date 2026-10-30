@@ -9,20 +9,28 @@ builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 
 builder.Services.AddAnybyte(builder.Configuration, builder.Environment);
 var app = builder.Build();
 app.UseMiddleware<ApiExceptionMiddleware>();
+app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseRouting();
 app.UseRateLimiter();
+app.UseMiddleware<BanExpiryMiddleware>();
 app.UseAuthentication();
+app.UseMiddleware<AccountBanMiddleware>();
 app.UseAuthorization();
 app.UseMiddleware<CsrfMiddleware>();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapControllers();
 app.MapHub<ChatHub>("/hubs/chat");
-app.MapFallbackToController("{*path}", "Index", "Spa");
+app.MapFallbackToController("{*path:nonfile}", "Index", "Spa");
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
 }
 
+if (app.Configuration.GetValue<bool>("InitializeOnly"))
+{
+    Console.WriteLine("Database initialization completed without starting the HTTP server.");
+    return;
+}
 app.Run();

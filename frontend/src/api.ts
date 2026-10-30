@@ -27,6 +27,8 @@ export async function api<T = any>(
     try {
       const body = await response.json();
       message = body.error || message;
+      if (body.code === "account_banned")
+        window.dispatchEvent(new Event("anybyte:account-banned"));
     } catch {}
     throw new Error(message);
   }

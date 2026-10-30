@@ -4,6 +4,7 @@ namespace Anybyte.Data;
 public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserBan> UserBans => Set<UserBan>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
     public DbSet<Conversation> Conversations => Set<Conversation>();

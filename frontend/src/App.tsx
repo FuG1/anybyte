@@ -43,6 +43,8 @@ import type { Session, Project, Notification } from "./types";
 import { Avatar, Brand, Button, Modal, ErrorBox, Empty } from "./components";
 import { Home, Catalog, HowItWorks } from "./Catalog";
 import { ProjectPage, Editor } from "./ProjectPages";
+import { GitHubResultPage } from "./GitHubConnection";
+import { BanScreen } from "./BanScreen";
 import {
   Dashboard,
   ProfilePage,
@@ -53,7 +55,7 @@ import {
 
 type Context = {
   session: Session;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<Session | undefined>;
   version: number;
   favorites: string[];
   toggleFavorite: (p: Project) => void;
@@ -86,11 +88,39 @@ export default function App() {
       setSession(s);
       setSessionError("");
       setVersion((v) => v + 1);
-      setFavorites(s.user ? await api<string[]>("/favorites") : []);
+      setFavorites(
+        s.user && !s.user.blocked ? await api<string[]>("/favorites") : [],
+      );
+      return s;
     } catch (e) {
       setSessionError((e as Error).message);
     }
   }, []);
+  const syncSession = useCallback(async () => {
+    try {
+      const s = await api<Session>("/session");
+      setCsrf(s.csrf);
+      setSession(s);
+      setSessionError("");
+    } catch {
+      /* Keep the current session during a temporary network failure. */
+    }
+  }, []);
+  useEffect(() => {
+    const visible = () => {
+      if (document.visibilityState === "visible") void syncSession();
+    };
+    window.addEventListener("anybyte:account-banned", syncSession);
+    window.addEventListener("focus", visible);
+    document.addEventListener("visibilitychange", visible);
+    const timer = session.user ? setInterval(visible, 15000) : undefined;
+    return () => {
+      window.removeEventListener("anybyte:account-banned", syncSession);
+      window.removeEventListener("focus", visible);
+      document.removeEventListener("visibilitychange", visible);
+      clearInterval(timer);
+    };
+  }, [session.user?.id, syncSession]);
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -103,7 +133,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toastText]);
   useEffect(() => {
-    if (!session.user) return;
+    if (!session.user || session.user.blocked) return;
     const conn = new HubConnectionBuilder()
       .withUrl("/hubs/chat", {
         transport: HttpTransportType.WebSockets,
@@ -112,7 +142,10 @@ export default function App() {
       .withAutomaticReconnect([0, 1500, 4000, 10000, 30000])
       .configureLogging(LogLevel.Error)
       .build();
-    conn.on("refresh", () => setVersion((v) => v + 1));
+    conn.on("refresh", () => {
+      setVersion((v) => v + 1);
+      void syncSession();
+    });
     conn.onreconnected(() => setVersion((v) => v + 1));
     let stopped = false;
     const start = async () => {
@@ -130,7 +163,7 @@ export default function App() {
       stopped = true;
       void conn.stop();
     };
-  }, [session.user?.id]);
+  }, [session.user?.id, session.user?.blocked, syncSession]);
   const toast = useCallback((text: string) => setToastText(text), []);
   const auth = useCallback((action?: () => void) => {
     pending.current = action;
@@ -172,7 +205,13 @@ export default function App() {
       <a className="skip-link" href="#main">
         К содержимому
       </a>
-      <Header />
+      {session.user?.blocked ? (
+        <header className="ban-header container">
+          <Brand />
+        </header>
+      ) : (
+        <Header />
+      )}
       {sessionError && (
         <div className="connection-error">
           Сервер недоступен: {sessionError}. Проверьте запуск API и{" "}
@@ -180,79 +219,91 @@ export default function App() {
         </div>
       )}
       <main id="main">
-        <Routes key={session.user?.id || "guest"}>
-          <Route path="/" element={<Home />} />
-          <Route path="/catalog" element={<Catalog />} />
-          <Route path="/favorites" element={<Catalog favoritesOnly />} />
-          <Route path="/how-it-works" element={<HowItWorks />} />
-          <Route
-            path="/projects/new"
-            element={
-              <Protected>
-                <Editor />
-              </Protected>
-            }
+        {session.user?.blocked ? (
+          <BanScreen
+            user={session.user}
+            refresh={refresh}
+            logout={async () => {
+              await post("/auth/logout");
+              await refresh();
+            }}
           />
-          <Route
-            path="/projects/:id/edit"
-            element={
-              <Protected>
-                <Editor />
-              </Protected>
-            }
-          />
-          <Route path="/projects/:id" element={<ProjectPage />} />
-          <Route
-            path="/dashboard"
-            element={
-              <Protected>
-                <Dashboard />
-              </Protected>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <Protected>
-                <ProfilePage />
-              </Protected>
-            }
-          />
-          <Route path="/users/:id" element={<PublicProfile />} />
-          <Route
-            path="/messages/:id?"
-            element={
-              <Protected>
-                <Messages />
-              </Protected>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <Protected>
-                <AdminPage />
-              </Protected>
-            }
-          />
-          <Route
-            path="*"
-            element={
-              <div className="container">
-                <Empty
-                  title="Эта страница потерялась"
-                  description="А следующий хороший проект — ещё нет."
-                >
-                  <Link className="button" to="/catalog">
-                    В каталог <ArrowRight size={16} />
-                  </Link>
-                </Empty>
-              </div>
-            }
-          />
-        </Routes>
+        ) : (
+          <Routes key={session.user?.id || "guest"}>
+            <Route path="/" element={<Home />} />
+            <Route path="/catalog" element={<Catalog />} />
+            <Route path="/favorites" element={<Catalog favoritesOnly />} />
+            <Route path="/how-it-works" element={<HowItWorks />} />
+            <Route path="/github/result" element={<GitHubResultPage />} />
+            <Route
+              path="/projects/new"
+              element={
+                <Protected>
+                  <Editor />
+                </Protected>
+              }
+            />
+            <Route
+              path="/projects/:id/edit"
+              element={
+                <Protected>
+                  <Editor />
+                </Protected>
+              }
+            />
+            <Route path="/projects/:id" element={<ProjectPage />} />
+            <Route
+              path="/dashboard"
+              element={
+                <Protected>
+                  <Dashboard />
+                </Protected>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <Protected>
+                  <ProfilePage />
+                </Protected>
+              }
+            />
+            <Route path="/users/:id" element={<PublicProfile />} />
+            <Route
+              path="/messages/:id?"
+              element={
+                <Protected>
+                  <Messages />
+                </Protected>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <Protected>
+                  <AdminPage />
+                </Protected>
+              }
+            />
+            <Route
+              path="*"
+              element={
+                <div className="container">
+                  <Empty
+                    title="Эта страница потерялась"
+                    description="А следующий хороший проект — ещё нет."
+                  >
+                    <Link className="button" to="/catalog">
+                      В каталог <ArrowRight size={16} />
+                    </Link>
+                  </Empty>
+                </div>
+              }
+            />
+          </Routes>
+        )}
       </main>
-      <Footer />
+      {!session.user?.blocked && <Footer />}
       {authOpen && (
         <AuthModal
           onClose={() => {
@@ -260,9 +311,9 @@ export default function App() {
             pending.current = undefined;
           }}
           onSuccess={async () => {
-            await refresh();
+            const updated = await refresh();
             setAuthOpen(false);
-            pending.current?.();
+            if (updated?.user && !updated.user.blocked) pending.current?.();
             pending.current = undefined;
           }}
         />
@@ -414,7 +465,7 @@ function Header() {
                         <MessageSquare size={16} />
                         Сообщения
                       </Link>
-                      {["Admin", "Moderator"].includes(
+                      {["Owner", "Admin", "Moderator"].includes(
                         session.user.role || "",
                       ) && (
                         <Link to="/admin">
@@ -462,9 +513,9 @@ function Header() {
               <>
                 <NavLink to="/dashboard">Мои проекты</NavLink>
                 <NavLink to="/profile">Профиль</NavLink>
-                {["Admin", "Moderator"].includes(session.user.role || "") && (
-                  <NavLink to="/admin">Модерация</NavLink>
-                )}
+                {["Owner", "Admin", "Moderator"].includes(
+                  session.user.role || "",
+                ) && <NavLink to="/admin">Модерация</NavLink>}
                 <button onClick={() => void logout()}>Выйти</button>
               </>
             ) : (

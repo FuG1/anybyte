@@ -20,7 +20,7 @@ public sealed class SessionCookieEvents(AppDb db) : CookieAuthenticationEvents
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
         var user = await db.Users.FindAsync(context.Principal!.Id());
-        if (user == null || user.Blocked || context.Principal!.FindFirstValue(ClaimTypes.Role) != user.Role)
+        if (user == null || !user.Blocked && context.Principal!.FindFirstValue(ClaimTypes.Role) != user.Role)
             context.RejectPrincipal();
     }
 }

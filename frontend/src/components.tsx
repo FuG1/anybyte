@@ -23,17 +23,20 @@ import {
 import type { Project } from "./types";
 import { money, date, languageColors, statusLabels } from "./types";
 
+const brandSymbolUrl = new URL("./assets/anybyte-logo.svg", import.meta.url)
+  .href;
+
 export function Brand({ symbolOnly = false }: { symbolOnly?: boolean }) {
   return (
     <span className="brand">
-      <svg viewBox="0 0 56 44" fill="none" aria-hidden="true">
-        <path d="M2 14h24v28H16V24h-4v8h4v10H2V14Z" fill="currentColor" />
-        <path
-          d="M30 2h10v12h14v28H30V2Zm10 22v8h4v-8h-4Z"
-          fill="currentColor"
-        />
-        <rect x="16" y="32" width="10" height="10" rx="2" fill="#B9F36B" />
-      </svg>
+      <img
+        className="brand-symbol"
+        src={brandSymbolUrl}
+        width={564}
+        height={376}
+        alt=""
+        aria-hidden="true"
+      />
       {!symbolOnly && (
         <span>
           anybyte<span className="brand-dot">.</span>
@@ -548,7 +551,7 @@ export function ProjectCard({
             {p.source === "demo"
               ? "Демо-аудит"
               : p.auditScore
-                ? "Статический аудит"
+                ? "Комплектация"
                 : "Без аудита"}
           </span>
           <span title={"Обновление кода: " + date(p.codeUpdatedAt)}>

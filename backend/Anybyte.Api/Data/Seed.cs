@@ -7,6 +7,7 @@ public static class Seed
     public static async Task Run(AppDb db, bool demo)
     {
         await db.Database.EnsureCreatedAsync();
+        await BanSchemaUpgrade.ApplyAsync(db);
         if (!demo || await db.Users.AnyAsync())
             return;
         User Make(

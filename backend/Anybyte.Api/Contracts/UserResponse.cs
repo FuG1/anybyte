@@ -6,6 +6,8 @@ public record UserResponse(
     string Bio,
     string Contacts,
     string Role,
-    string? GitHubLogin,
+    [property: System.Text.Json.Serialization.JsonPropertyName("githubLogin")] string? GitHubLogin,
     bool GithubLinked,
-    bool DemoGitHub);
+    bool DemoGitHub,
+    bool Blocked,
+    BanResponse? Ban);
