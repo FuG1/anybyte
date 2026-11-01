@@ -13,6 +13,13 @@ public class Project
     [ConcurrencyCheck]
     public Guid Version { get; set; } = Guid.NewGuid();
     public string SearchText { get; set; } = "";
+    public int SearchVersion { get; set; }
+    public string SearchTitle { get; set; } = "";
+    public string SearchTechnologies { get; set; } = "";
+    public string SearchTitleLexemes { get; set; } = "";
+    public string SearchSummaryLexemes { get; set; } = "";
+    public string SearchTechnologyLexemes { get; set; } = "";
+    public string SearchLexemes { get; set; } = "";
     [Key]
     [Required]
     [Column("Id")]

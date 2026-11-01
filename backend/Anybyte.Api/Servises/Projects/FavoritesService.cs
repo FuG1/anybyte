@@ -1,3 +1,6 @@
+using Anybyte.Data;
+using Anybyte.Exceptions;
+using Anybyte.Interface;
 using Microsoft.EntityFrameworkCore;
 
 namespace Anybyte.Servises;

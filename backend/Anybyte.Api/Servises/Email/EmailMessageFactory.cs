@@ -1,3 +1,4 @@
+using Anybyte.Contracts;
 using Anybyte.EmailTemplates;
 using MimeKit;
 

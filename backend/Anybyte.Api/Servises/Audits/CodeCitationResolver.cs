@@ -1,3 +1,4 @@
+using Anybyte.Contracts;
 namespace Anybyte.Servises;
 
 public static class CodeCitationResolver

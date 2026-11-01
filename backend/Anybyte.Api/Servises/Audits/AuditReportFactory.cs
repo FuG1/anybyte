@@ -1,3 +1,4 @@
+using Anybyte.Models;
 namespace Anybyte.Servises;
 public static class AuditReportFactory
 {

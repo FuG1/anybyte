@@ -1,3 +1,4 @@
+using Anybyte.Interface;
 namespace Anybyte.BackgroundServices;
 public sealed class OutboxWorker(IServiceScopeFactory scopes, ILogger<OutboxWorker> logger) : BackgroundService
 {

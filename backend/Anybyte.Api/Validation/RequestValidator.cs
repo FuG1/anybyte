@@ -1,3 +1,4 @@
+using Anybyte.Exceptions;
 using System.ComponentModel.DataAnnotations;
 
 namespace Anybyte.Validation;

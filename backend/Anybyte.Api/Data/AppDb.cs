@@ -1,3 +1,6 @@
+using Anybyte.Models;
+using Anybyte.Serialization;
+using Anybyte.Servises;
 using Microsoft.EntityFrameworkCore;
 
 namespace Anybyte.Data;
@@ -27,6 +30,8 @@ public class AppDb : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDb).Assembly);
+        modelBuilder.HasDbFunction(typeof(SearchTypoMatcher).GetMethod(nameof(SearchTypoMatcher.Matches))!)
+            .HasName("anybyte_typo_match");
         modelBuilder.Entity<ProjectTag>().HasKey(x => new { x.ProjectId, x.Kind, x.Value });
         modelBuilder.Entity<ProjectView>().HasKey(x => new { x.ProjectId, x.ViewerHash });
         modelBuilder.Entity<ProjectView>().HasIndex(x => x.SeenAt);
@@ -46,6 +51,7 @@ public class AppDb : DbContext
             var project = entry.Entity;
             project.Version = Guid.NewGuid();
             project.SearchText = (project.Title + " " + project.Tagline + " " + project.Description).ToLowerInvariant();
+            SearchNormalizer.Update(project);
             if (entry.State != EntityState.Added && !entry.Property(x => x.StackJson).IsModified && !entry.Property(x => x.LanguagesJson).IsModified)
                 continue;
             if (entry.State != EntityState.Added)

@@ -23,7 +23,7 @@
 
 Обработчики в `BackgroundServices` также разделены по темам. В `Data/Initialization` находятся инициализация базы и начальные данные, в `Data/SchemaUpgrades` — дополнение схемы существующих баз, в `Data/Configurations` — связи EF и правила удаления. `Data/AppDb.cs` содержит контекст EF.
 
-Небольшие служебные папки `Configuration`, `Mappings`, `Validation`, `Middleware`, `Hubs`, `Extensions`, `Exceptions`, `Serialization` сохранены отдельно. Шаблон письма остаётся в `EmailTemplates/SecurityCodeEmail.cs`. `Program.cs`, `GlobalUsings.cs`, файл проекта и настройки остаются в корне API.
+Небольшие служебные папки `Configuration`, `Mappings`, `Validation`, `Middleware`, `Hubs`, `Extensions`, `Exceptions`, `Serialization` сохранены отдельно. Шаблон письма остаётся в `EmailTemplates/SecurityCodeEmail.cs`. `Program.cs`, файл проекта и настройки остаются в корне API. Пространства имён `Anybyte` подключаются обычными `using` в использующих их файлах; `GlobalUsings.cs` удалён. Стандартные неявные импорты SDK (`ImplicitUsings`) остаются включены.
 
 При переносе C#-файлов сохранены прежние пространства имён (`Anybyte.Models`, `Anybyte.Servises` и другие). Тематические подпапки отвечают за навигацию по исходникам; имена типов, DI-регистрация и идентичность EF-моделей не менялись. Для новых классов используйте пространство имён соответствующего слоя. Название `Servises` сохранено в соответствии с принятой структурой проекта.
 

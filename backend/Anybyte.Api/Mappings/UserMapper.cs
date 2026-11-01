@@ -1,3 +1,5 @@
+using Anybyte.Contracts;
+using Anybyte.Models;
 namespace Anybyte.Mappings;
 public static class UserMapper
 {
