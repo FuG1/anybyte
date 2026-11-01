@@ -1,3 +1,4 @@
+using Anybyte.Contracts;
 using Anybyte.Configuration;
 using System.IO.Compression;
 using System.Security.Cryptography;

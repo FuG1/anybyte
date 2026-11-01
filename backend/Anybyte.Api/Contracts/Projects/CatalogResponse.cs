@@ -4,4 +4,5 @@ public record CatalogResponse(
     int Total,
     int Page,
     int PageSize,
-    CatalogStats Stats);
+    CatalogStats Stats,
+    bool TypoFallback = false);

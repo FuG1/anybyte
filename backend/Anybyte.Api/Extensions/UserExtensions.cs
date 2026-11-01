@@ -1,3 +1,4 @@
+using Anybyte.Models;
 namespace Anybyte.Extensions;
 public static class UserExtensions
 {

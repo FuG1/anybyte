@@ -1,3 +1,4 @@
+using Anybyte.Contracts;
 namespace Anybyte.Interface;
 
 public interface IEmailSender

@@ -1,3 +1,4 @@
+using Anybyte.Interface;
 namespace Anybyte.BackgroundServices;
 
 public sealed class BanExpiryWorker(IServiceScopeFactory scopes, ILogger<BanExpiryWorker> logger) : BackgroundService

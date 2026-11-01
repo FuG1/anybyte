@@ -1,3 +1,4 @@
+using Anybyte.Interface;
 namespace Anybyte.BackgroundServices;
 public sealed class AuditWorker(IServiceScopeFactory scopes, ILogger<AuditWorker> logger) : BackgroundService
 {

@@ -1,3 +1,4 @@
+using Anybyte.Servises;
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -44,7 +45,7 @@ public static class DatabaseMigrations
         // Batched restartable backfill uses the same normalization as ordinary writes (including Cyrillic).
         while (true)
         {
-            var batch = await db.Projects.Where(x => x.SearchText == "").OrderBy(x => x.Id).Take(250).ToListAsync(ct);
+            var batch = await db.Projects.Where(x => x.SearchText == "" || x.SearchVersion < SearchNormalizer.Version).OrderBy(x => x.Id).Take(250).ToListAsync(ct);
             if (batch.Count == 0) break;
             foreach (var project in batch) db.Entry(project).Property(x => x.StackJson).IsModified = true;
             await db.SaveChangesAsync(ct);

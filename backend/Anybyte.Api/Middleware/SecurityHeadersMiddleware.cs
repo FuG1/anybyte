@@ -1,3 +1,4 @@
+using Anybyte.Exceptions;
 namespace Anybyte.Middleware;
 public sealed class SecurityHeadersMiddleware(RequestDelegate next, IConfiguration configuration)
 {

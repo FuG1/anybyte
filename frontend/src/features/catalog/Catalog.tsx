@@ -119,7 +119,7 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
           aria-label="Название или описание"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Название, идея или описание проекта"
+          placeholder="Название, описание или технология"
         />
         <Button type="submit">
           Найти <ArrowRight size={16} />
@@ -313,9 +313,13 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
             </span>
             <select
               aria-label="Сортировка каталога"
-              value={params.get("sort") || "popular"}
+              value={
+                params.get("sort") ||
+                (params.get("q")?.trim() ? "relevance" : "popular")
+              }
               onChange={(e) => update("sort", e.target.value)}
             >
+              <option value="relevance">По соответствию запросу</option>
               <option value="popular">По популярности</option>
               <option value="new">Сначала новые</option>
               <option value="price-asc">Сначала дешевле</option>
@@ -378,6 +382,12 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
             </Empty>
           ) : (
             <>
+              {result.typoFallback && (
+                <p role="status">
+                  Точных совпадений нет. Показываем проекты с похожим написанием
+                  названия или технологии.
+                </p>
+              )}
               <div className="project-grid catalog-grid">
                 {result.items.map((p) => (
                   <ProjectCard

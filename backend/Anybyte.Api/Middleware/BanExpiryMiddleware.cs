@@ -1,3 +1,4 @@
+using Anybyte.Interface;
 namespace Anybyte.Middleware;
 
 public sealed class BanExpiryMiddleware(RequestDelegate next)

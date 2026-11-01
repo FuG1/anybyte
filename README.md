@@ -12,6 +12,8 @@
 
 ## Быстрый запуск на Windows
 
+Поиск по технологиям, русским словоформам и опечаткам: [поведение, настройки и миграция](documentation/catalog-search.md).
+
 Нужны .NET SDK 10, Node.js 22+ и встроенный Windows PowerShell 5.1 либо PowerShell 7. PostgreSQL и ключи для деморежима не нужны. Скрипт общих smoke-проверок отдельно требует PowerShell 7.
 
 В корне проекта:

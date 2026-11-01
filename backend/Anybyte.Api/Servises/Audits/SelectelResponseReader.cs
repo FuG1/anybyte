@@ -1,3 +1,4 @@
+using Anybyte.Contracts;
 using Anybyte.Exceptions;
 using System.Text;
 using System.Text.Json;

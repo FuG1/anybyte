@@ -1,3 +1,4 @@
+using Anybyte.Models;
 namespace Anybyte.Contracts;
 public sealed record MessageResponse(Guid Id, Guid ConversationId, Guid SenderId, string Text, decimal? Offer, bool Accepted, DateTime CreatedAt, DateTime? ReadAt)
 {

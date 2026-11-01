@@ -540,9 +540,36 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("text")
                         .HasColumnName("ScreenshotsJson");
 
+                    b.Property<string>("SearchLexemes")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SearchSummaryLexemes")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SearchTechnologies")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SearchTechnologyLexemes")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("SearchText")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("SearchTitle")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SearchTitleLexemes")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SearchVersion")
+                        .HasColumnType("integer");
 
                     b.Property<Guid>("SellerId")
                         .HasColumnType("uuid")

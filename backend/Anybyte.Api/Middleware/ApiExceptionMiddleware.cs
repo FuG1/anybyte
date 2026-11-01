@@ -1,3 +1,4 @@
+using Anybyte.Exceptions;
 using Microsoft.AspNetCore.Antiforgery;
 
 namespace Anybyte.Middleware;

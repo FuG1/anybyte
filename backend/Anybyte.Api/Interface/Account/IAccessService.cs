@@ -1,3 +1,4 @@
+using Anybyte.Models;
 namespace Anybyte.Interface;
 public interface IAccessService
 {

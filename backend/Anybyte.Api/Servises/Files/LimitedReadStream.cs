@@ -1,3 +1,4 @@
+using Anybyte.Exceptions;
 namespace Anybyte.Servises;
 
 public sealed class LimitedReadStream(Stream inner, long limit) : Stream

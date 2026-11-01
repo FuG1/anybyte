@@ -1,3 +1,4 @@
+using Anybyte.Contracts;
 using System.Net;
 
 namespace Anybyte.EmailTemplates;
