@@ -308,9 +308,12 @@ strong {
   color: var(--blue);
   letter-spacing: -1.6px;
 }
-.brand svg {
+.brand .brand-symbol {
   width: 39px;
   height: 34px;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 .brand > span {
   color: #101629;
@@ -644,7 +647,7 @@ strong {
   transform: rotate(-9deg);
   filter: drop-shadow(0 15px 25px #315bff12);
 }
-.hero-glyph .brand svg {
+.hero-glyph .brand .brand-symbol {
   width: 260px;
   height: 260px;
 }
@@ -4710,7 +4713,7 @@ strong {
   font-size: 24px;
   gap: 6px;
 }
-.footer .brand svg {
+.footer .brand .brand-symbol {
   width: 31px;
   height: 27px;
 }
@@ -4787,7 +4790,7 @@ strong {
   .hero-art {
     height: 390px;
   }
-  .hero-glyph .brand svg {
+  .hero-glyph .brand .brand-symbol {
     width: 300px;
     height: 300px;
   }
@@ -4879,7 +4882,7 @@ strong {
   .brand {
     font-size: 25px;
   }
-  .brand svg {
+  .brand .brand-symbol {
     width: 34px;
     height: 31px;
   }
@@ -4905,7 +4908,7 @@ strong {
   .hero-art {
     height: 325px;
   }
-  .hero-glyph .brand svg {
+  .hero-glyph .brand .brand-symbol {
     width: 220px;
     height: 220px;
   }
@@ -5196,7 +5199,7 @@ strong {
     right: 0;
     top: 4px;
   }
-  .hero-glyph .brand svg {
+  .hero-glyph .brand .brand-symbol {
     width: 210px;
     height: 210px;
   }
@@ -5503,7 +5506,7 @@ strong {
   .footer .brand {
     font-size: 22px;
   }
-  .footer .brand svg {
+  .footer .brand .brand-symbol {
     width: 28px;
   }
   .catalog-layout {
@@ -5789,7 +5792,7 @@ strong {
     font-size: 27px;
     gap: 6px;
   }
-  .brand svg {
+  .brand .brand-symbol {
     width: 35px;
     height: 32px;
   }
@@ -5881,7 +5884,7 @@ strong {
     left: 0;
     top: 70px;
   }
-  .hero-glyph .brand svg {
+  .hero-glyph .brand .brand-symbol {
     width: 180px;
     height: 180px;
   }
@@ -6863,7 +6866,7 @@ strong {
   .brand {
     font-size: 25px;
   }
-  .brand svg {
+  .brand .brand-symbol {
     width: 32px;
     height: 30px;
   }
@@ -6971,7 +6974,7 @@ strong {
     right: 12px;
     top: -5px;
   }
-  .hero-glyph .brand svg {
+  .hero-glyph .brand .brand-symbol {
     width: 210px;
     height: 210px;
   }
@@ -7401,7 +7404,7 @@ strong {
   .footer .brand {
     font-size: 23px;
   }
-  .footer .brand svg {
+  .footer .brand .brand-symbol {
     width: 28px;
     height: 26px;
   }
@@ -8954,3 +8957,79 @@ strong {
     color: #667e9f;
   }
 }
+
+.github-repository-picker {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 20px 0;
+}
+.github-repository-picker > label { font-weight: 600; font-size: 13px; }
+.github-repository-picker select { width: 100%; min-width: 0; }
+.github-repository-picker > .hint { margin: 0; }
+.github-repository-actions { display: flex; flex-wrap: wrap; gap: 14px 22px; }
+.github-profile-repositories { margin-top: 24px; }
+.github-profile-repositories > h3 { font-size: 16px; }
+.github-profile-repositories > .button { max-width: 100%; white-space: normal; text-align: center; }
+.repository-url { overflow-wrap: anywhere; word-break: break-word; }
+
+.admin-users > div > .admin-user-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-user-actions .button { white-space: normal; text-align: center; }
+@media (max-width: 700px) {
+  .admin-users > div > .admin-user-actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    margin-left: 44px;
+  }
+}
+
+
+/* Private code review report */
+.code-audit-details { min-width: 0; }
+.code-audit-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+.code-audit-metrics > span { background: #f3f5fc; padding: 12px; border-radius: 10px; color: #59627b; font-size: 12px; }
+.code-audit-metrics b { display: block; color: #101629; font-size: 18px; margin-bottom: 4px; }
+.code-audit-warning { border-left: 3px solid #e5a323; padding: 10px 12px; background: #fff8e7; border-radius: 4px; }
+.code-finding { border: 1px solid #e4e8f2; border-radius: 14px; padding: 18px; margin: 16px 0; min-width: 0; overflow-wrap: anywhere; }
+.code-finding h4 { font-size: 16px; margin: 12px 0 8px; }
+.code-finding-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.code-severity { font-size: 11px; font-weight: 800; border-radius: 6px; padding: 5px 8px; background: #eef1ff; color: #315bff; }
+.severity-critical, .severity-high { background: #ffeded; color: #b32838; }
+.severity-medium { background: #fff4d9; color: #8b5d0c; }
+.severity-low { background: #edf6e5; color: #42651e; }
+.code-location, .code-audit-coverage { overflow-wrap: anywhere; }
+.code-evidence { max-width: 100%; max-height: 280px; overflow: auto; background: #11192e; color: #e4ebff; padding: 14px; border-radius: 10px; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code-audit-coverage { border-top: 1px solid #e4e8f2; padding-top: 16px; margin-top: 18px; }
+.code-audit-coverage summary { cursor: pointer; color: #315bff; font-weight: 700; }
+.code-audit-coverage code { font-size: 11px; }
+.audit-report-banner > span small { display: block; font-size: 10px; }
+@media (max-width: 480px) { .code-finding { padding: 12px; } .code-audit-metrics { gap: 6px; } }
+
+/* Account restriction screen */
+.ban-header { padding-top: 25px; padding-bottom: 25px; }
+.ban-screen { min-height: 68vh; display: grid; place-items: center; padding-top: 35px; padding-bottom: 60px; }
+.ban-card { width: 100%; max-width: 720px; background: #fff; border: 1px solid #e5e8f2; border-radius: 24px; padding: clamp(24px, 5vw, 48px); box-shadow: 0 12px 48px #10162906; }
+.ban-icon { display: grid; place-items: center; width: 64px; height: 64px; color: #315bff; background: #edf1ff; border-radius: 18px; margin-bottom: 24px; }
+.ban-card h1 { font-size: clamp(27px, 4vw, 38px); line-height: 1.15; margin: 14px 0 18px; }
+.ban-card p { line-height: 1.7; overflow-wrap: anywhere; }
+.ban-details { margin: 28px 0; padding: 22px; background: #f7f8fc; border-radius: 16px; }
+.ban-details > div + div { margin-top: 22px; }
+.ban-details dt { color: #65708b; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+.ban-details dd { margin: 8px 0 0; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ban-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.ban-reason { max-width: 250px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .ban-actions .button { width: 100%; } .ban-screen { padding-top: 12px; } }
+/* Account security uses the same form system as the profile and sign-in dialog. */
+.email-login-page { max-width: 620px; padding-top: 48px; padding-bottom: 64px; }
+.email-verification .security-symbol { display: inline-flex; padding: 14px; border-radius: 16px; color: #315bff; background: #eef2ff; margin-bottom: 8px; }
+.email-verification .verification-code { letter-spacing: .35em; font-size: 26px; font-weight: 700; }
+.email-verification > .text-link { display: block; margin-top: 16px; }
+.email-verification .text-link:disabled { opacity: .55; cursor: default; }
+.account-security h2 { display: flex; align-items: center; gap: 10px; }

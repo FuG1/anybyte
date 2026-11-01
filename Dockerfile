@@ -10,6 +10,7 @@ WORKDIR /src
 COPY backend/Anybyte.Api/Anybyte.Api.csproj backend/Anybyte.Api/
 RUN dotnet restore backend/Anybyte.Api/Anybyte.Api.csproj
 COPY backend/Anybyte.Api/ backend/Anybyte.Api/
+COPY frontend/src/assets/anybyte-logo.svg frontend/src/assets/anybyte-logo.svg
 COPY --from=frontend /src/backend/Anybyte.Api/wwwroot/ backend/Anybyte.Api/wwwroot/
 RUN dotnet publish backend/Anybyte.Api/Anybyte.Api.csproj -c Release -o /app --no-restore /p:UseAppHost=false
 

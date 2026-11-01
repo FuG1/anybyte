@@ -1,4 +1,5 @@
 using Anybyte.BackgroundServices;
+using Anybyte.Configuration;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.DataProtection;
@@ -21,15 +22,17 @@ public static class ServiceCollectionExtensions
             options.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(new { error = "Проверьте обязательные поля, допустимые значения и ограничения длины." });
         });
         services.AddHttpContextAccessor();
+        services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options => TrustedProxyConfiguration.Apply(options, configuration));
+        services.Configure<GitHubOptions>(configuration.GetSection("GitHub"));
+        services.Configure<AiAuditOptions>(configuration.GetSection("AI"));
+        services.Configure<EmailOptions>(configuration.GetSection("Email"));
         services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 21 * 1024 * 1024);
-        services.AddDbContext<AppDb>(options =>
+        if (configuration["Database:Provider"] == "Postgres")
         {
-            var connection = configuration.GetConnectionString("Default");
-            if (configuration["Database:Provider"] == "Postgres")
-                options.UseNpgsql(connection);
-            else
-                options.UseSqlite(connection);
-        });
+            services.AddDbContext<PostgresAppDb>(options => options.UseNpgsql(configuration.GetConnectionString("Default")));
+            services.AddScoped<AppDb>(sp => sp.GetRequiredService<PostgresAppDb>());
+        }
+        else services.AddDbContext<AppDb>(options => options.UseSqlite(configuration.GetConnectionString("Default")));
         services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo("App_Data/keys")).SetApplicationName("anybyte");
         services.AddAntiforgery(options =>
         {
@@ -62,12 +65,24 @@ public static class ServiceCollectionExtensions
             client.Timeout = TimeSpan.FromSeconds(45);
         });
         services.AddHttpClient();
+        services.AddHttpClient("github-oauth", client =>
+        {
+            client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddScoped<IGitHubTokenService, GitHubTokenService>();
         services.AddScoped<IAccessService, AccessService>();
+        services.AddScoped<IRoleManagementLock, RoleManagementLock>();
+        services.AddScoped<IDatabaseLock, DatabaseLock>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<IUserBanService, UserBanService>();
         services.AddScoped<IProjectMapper, ProjectMapper>();
         services.AddScoped<IProjectAssetService, ProjectAssetService>();
         services.AddScoped<IRepositoryService, RepositoryService>();
         services.AddScoped<ISessionService, SessionService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IEmailSender, WorkspaceEmailSender>();
+        services.AddScoped<IAccountSecurityService, AccountSecurityService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IUsersService, UsersService>();
         services.AddScoped<ICatalogService, CatalogService>();
@@ -83,11 +98,18 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAdminService, AdminService>();
         services.AddScoped<IGitHubService, GitHubService>();
         services.AddScoped<IAuditProcessingService, AuditProcessingService>();
-        services.AddScoped<IAiExplanationService, AiExplanationService>();
+        // Per-request CTS covers headers AND streaming body; no conflicting HttpClient timeout.
+        services.AddHttpClient("ai-audit", client => client.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddScoped<ICodeAuditService, CodeAuditService>();
         services.AddScoped<IOutboxDeliveryService, OutboxDeliveryService>();
         services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
         services.AddHostedService<AuditWorker>();
         services.AddHostedService<OutboxWorker>();
+        services.AddHostedService<BanExpiryWorker>();
+        services.AddHostedService<EmailChallengeCleanupWorker>();
+        services.AddScoped<FileCleanupService>();
+        services.AddScoped<ProjectViewService>();
+        services.AddHostedService<FileCleanupWorker>();
         return services;
     }
 }

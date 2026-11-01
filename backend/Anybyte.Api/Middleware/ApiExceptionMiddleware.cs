@@ -9,9 +9,19 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
         {
             await next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The browser disconnected or explicitly aborted its request. There is no client to send JSON to.
+            if (!context.Response.HasStarted)
+                context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+        }
         catch (ApiException exception)
         {
             await WriteErrorAsync(context, exception.Status, exception.Message);
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        {
+            await WriteErrorAsync(context, 409, "Данные изменились. Обновите страницу и повторите действие.");
         }
         catch (AntiforgeryValidationException)
         {
@@ -23,7 +33,13 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
         }
         catch (Exception exception)
         {
-            logger.LogError("Request failed: {Type}", exception.GetType().Name);
+            // Never log exception messages/SQL/provider response bodies: they may contain credentials.
+            logger.LogError("Request failed: {Type}; TraceId={TraceId}; Method={Method}; Endpoint={Endpoint}; Frames={Frames}",
+                exception.GetType().Name, context.TraceIdentifier, context.Request.Method,
+                context.GetEndpoint()?.DisplayName,
+                string.Join(" <- ", (new System.Diagnostics.StackTrace(exception, false).GetFrames() ?? [])
+                    .Select(x => x.GetMethod()).Where(x => x?.DeclaringType?.Namespace?.StartsWith("Anybyte") == true)
+                    .Take(8).Select(x => x!.DeclaringType!.Name + "." + x.Name)));
             await WriteErrorAsync(context, 500, "Не удалось выполнить запрос. Повторите попытку.");
         }
     }
@@ -33,9 +49,17 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
         int status,
         string message)
     {
-        if (context.Response.HasStarted)
+        if (context.Response.HasStarted || context.RequestAborted.IsCancellationRequested)
             return;
         context.Response.StatusCode = status;
-        await context.Response.WriteAsJsonAsync(new { error = message });
+        context.Response.Headers["X-Request-Id"] = context.TraceIdentifier;
+        try
+        {
+            await context.Response.WriteAsJsonAsync(new { error = message }, context.RequestAborted);
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The client may disconnect while the error response is being written.
+        }
     }
 }

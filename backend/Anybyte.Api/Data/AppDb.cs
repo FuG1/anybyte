@@ -1,9 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 
 namespace Anybyte.Data;
-public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
+public class AppDb : DbContext
 {
+    public AppDb(DbContextOptions<AppDb> options) : base(options) { }
+    protected AppDb(DbContextOptions options) : base(options) { }
     public DbSet<User> Users => Set<User>();
+    public DbSet<AccountSecurity> AccountSecurity => Set<AccountSecurity>();
+    public DbSet<EmailChallenge> EmailChallenges => Set<EmailChallenge>();
+    public DbSet<UserBan> UserBans => Set<UserBan>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
@@ -15,10 +20,49 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<OutboxEvent> Outbox => Set<OutboxEvent>();
     public DbSet<AdminLog> AdminLogs => Set<AdminLog>();
     public DbSet<Media> Media => Set<Media>();
+    public DbSet<ProjectTag> ProjectTags => Set<ProjectTag>();
+    public DbSet<FileDeletion> FileDeletions => Set<FileDeletion>();
+    public DbSet<ProjectView> ProjectViews => Set<ProjectView>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDb).Assembly);
+        modelBuilder.Entity<ProjectTag>().HasKey(x => new { x.ProjectId, x.Kind, x.Value });
+        modelBuilder.Entity<ProjectView>().HasKey(x => new { x.ProjectId, x.ViewerHash });
+        modelBuilder.Entity<ProjectView>().HasIndex(x => x.SeenAt);
+        modelBuilder.Entity<ProjectView>().HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ProjectTag>().HasIndex(x => new { x.Kind, x.Value, x.ProjectId });
+        modelBuilder.Entity<ProjectTag>().HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AuditRun>().HasIndex(x => x.ProjectId).IsUnique()
+            .HasFilter("\"Status\" IN ('queued', 'running')");
+    }
+
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var projects = ChangeTracker.Entries<Project>()
+            .Where(x => x.State is EntityState.Added or EntityState.Modified).ToList();
+        foreach (var entry in projects)
+        {
+            var project = entry.Entity;
+            project.Version = Guid.NewGuid();
+            project.SearchText = (project.Title + " " + project.Tagline + " " + project.Description).ToLowerInvariant();
+            if (entry.State != EntityState.Added && !entry.Property(x => x.StackJson).IsModified && !entry.Property(x => x.LanguagesJson).IsModified)
+                continue;
+            if (entry.State != EntityState.Added)
+                ProjectTags.RemoveRange(await ProjectTags.Where(x => x.ProjectId == project.Id).ToListAsync(cancellationToken));
+            // Reuse tracked rows so EF does not track two instances with the same composite key.
+            var tags = DataJson.Decode(project.StackJson, Array.Empty<string>()).Select(x => (Kind: "stack", Value: x))
+                .Concat(DataJson.Decode(project.LanguagesJson, new Dictionary<string, decimal>()).Keys.Select(x => (Kind: "language", Value: x)))
+                .Select(x => (x.Kind, Value: x.Value.Trim().ToLowerInvariant())).Where(x => x.Value.Length > 0).Distinct();
+            foreach (var tag in tags)
+            {
+                var tracked = ProjectTags.Local.FirstOrDefault(x => x.ProjectId == project.Id && x.Kind == tag.Kind && x.Value == tag.Value)
+                    ?? ChangeTracker.Entries<ProjectTag>().Select(x => x.Entity).FirstOrDefault(x => x.ProjectId == project.Id && x.Kind == tag.Kind && x.Value == tag.Value);
+                if (tracked != null) Entry(tracked).State = EntityState.Unchanged;
+                else ProjectTags.Add(new() { ProjectId = project.Id, Kind = tag.Kind, Value = tag.Value });
+            }
+        }
+        return await base.SaveChangesAsync(cancellationToken);
     }
 
     public void Notify(
