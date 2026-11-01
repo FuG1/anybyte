@@ -29,6 +29,13 @@ if (args.Contains("--probe-selectel"))
     return;
 }
 
+if (args.Contains("--preview-email"))
+{
+    EmailTemplateChecks.Run((condition, name) => { if (!condition) throw new Exception(name); Console.WriteLine("PASS: " + name); });
+    EmailTemplateChecks.WritePreviews(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../")));
+    return;
+}
+
 var passed = 0;
 void Check(bool condition, string name)
 {
@@ -39,6 +46,8 @@ void Check(bool condition, string name)
 string? Error(Uri uri) => QueryHelpers.ParseQuery(uri.Query)["error"];
 
 await RequestCancellationChecks.RunAsync(Check);
+SmtpFailureChecks.Run(Check);
+EmailTemplateChecks.Run(Check);
 await TrustedProxyChecks.RunAsync(Check);
 await OwnerRoleChecks.CheckBootstrapAsync(Check);
 
@@ -51,13 +60,29 @@ builder.Logging.ClearProviders();
 var database = $"Data Source=github-tests-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
 await using var keepAlive = new SqliteConnection(database);
 await keepAlive.OpenAsync();
+var postgresTest = args.Contains("--postgres-test");
+if (postgresTest)
+{
+    // Dedicated local fixture cluster only: never read application connection strings or credentials.
+    var name = "anybyte_test_" + Guid.NewGuid().ToString("N");
+    await using var connection = new Npgsql.NpgsqlConnection("Host=127.0.0.1;Port=55439;Database=postgres;Username=fixture;Pooling=false");
+    await connection.OpenAsync();
+    await using var command = new Npgsql.NpgsqlCommand("CREATE DATABASE \"" + name + "\" TEMPLATE template0 LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8'", connection);
+    await command.ExecuteNonQueryAsync();
+    database = $"Host=127.0.0.1;Port=55439;Database={name};Username=fixture";
+    Console.WriteLine("Temporary PostgreSQL fixture: " + name);
+}
 builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
 {
-    ["Demo:Enabled"] = "false", ["Database:Provider"] = "Sqlite", ["ConnectionStrings:Default"] = database,
+    ["Demo:Enabled"] = "false", ["Database:Provider"] = postgresTest ? "Postgres" : "Sqlite", ["ConnectionStrings:Default"] = database,
     ["GitHub:ClientId"] = "test-client", ["GitHub:ClientSecret"] = "test-secret",
     ["GitHub:CallbackUrl"] = "http://localhost:5080/api/github/callback", ["GitHub:AppSlug"] = "anybyte-test"
 });
 builder.Services.AddAnybyte(builder.Configuration, builder.Environment);
+// The fixture must never scan uploads belonging to a real local application.
+var cleanupWorker = builder.Services.Single(x => x.ServiceType == typeof(IHostedService)
+    && x.ImplementationType == typeof(Anybyte.BackgroundServices.FileCleanupWorker));
+builder.Services.Remove(cleanupWorker);
 var testClock = new BanChecks.TestClock();
 builder.Services.AddSingleton<TimeProvider>(testClock);
 if (serveUi && args.Contains("--audit-ui"))
@@ -73,6 +98,13 @@ if (serveUi && args.Contains("--timeout-ai")) github.Ai.Mode = "timeout";
 if (serveUi && args.Contains("--slow-github")) github.RepositoryListDelay = TimeSpan.FromSeconds(5);
 builder.Services.AddSingleton<IHttpClientFactory>(github);
 builder.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+var mail = new FakeEmailSender { PrintFixtureCodes = serveUi && args.Contains("--email-ui") };
+builder.Services.AddSingleton<IEmailSender>(mail);
+if (serveUi && args.Contains("--email-ui"))
+{
+    builder.Configuration["Email:Enabled"] = "true";
+    builder.Configuration["Email:Password"] = "fixture-only";
+}
 await using var app = builder.Build();
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.Use(async (context, next) =>
@@ -100,7 +132,10 @@ app.MapControllers();
 app.MapHub<ChatHub>("/hubs/chat");
 app.MapFallbackToController("{*path:nonfile}", "Index", "Spa");
 await using (var scope = app.Services.CreateAsyncScope())
-    await scope.ServiceProvider.GetRequiredService<AppDb>().Database.EnsureCreatedAsync();
+{
+    await DatabaseMigrations.ApplyAsync(scope.ServiceProvider.GetRequiredService<AppDb>());
+    if (postgresTest) await BackendHardeningChecks.PostgreSqlLegacyAsync(scope.ServiceProvider.GetRequiredService<AppDb>(), Check);
+}
 await app.StartAsync();
 var origin = app.Urls.Single();
 builder.Configuration["App:Origin"] = origin;
@@ -122,6 +157,20 @@ if (serveUi)
         db.UserBans.Add(new() { UserId = fixtureUser.Id, Reason = "Повторное размещение объявлений с недостоверными сведениями о правах на исходный код.", StartedAt = DateTime.UtcNow, Until = DateTime.UtcNow.AddDays(7) });
     }
     await db.SaveChangesAsync();
+    if (args.Contains("--paging-ui"))
+    {
+        var participant = new User { Email = "paging-participant@example.test", Name = "Собеседник для проверки" };
+        db.Users.Add(participant);
+        var projects = Enumerable.Range(1, 55).Select(i => new Project { SellerId = fixtureUser.Id, Title = $"Проверка страниц {i:00}",
+            Tagline = "Демонстрационные данные проверки", Description = "Только тестовая база", Price = i * 1000, Review = "approved", Source = "demo" }).ToArray();
+        db.Projects.AddRange(projects);
+        var chat = new Conversation { SellerId = fixtureUser.Id, BuyerId = participant.Id, ProjectId = projects[0].Id, Subject = "Проверка истории сообщений" };
+        db.Conversations.Add(chat);
+        db.Messages.AddRange(Enumerable.Range(1, 65).Select(i => new Message { ConversationId = chat.Id, SenderId = participant.Id,
+            Text = $"Сообщение {i:00} для проверки истории", CreatedAt = DateTime.UtcNow.AddMinutes(i - 70) }));
+        db.Users.AddRange(Enumerable.Range(1, 55).Select(i => new User { Name = $"Участник {i:00}", Email = $"paging-{i}@example.test" }));
+        await db.SaveChangesAsync();
+    }
     string? auditFixturePath = null;
     if (args.Contains("--audit-ui"))
     {
@@ -268,6 +317,9 @@ try
     await OwnerRoleChecks.RunAsync(app.Services, origin, Check);
     await BanChecks.RunAsync(app.Services, origin, github, testClock, Check);
     await CodeAuditChecks.RunAsync(app.Services, origin, builder.Configuration, github, Check);
-    Console.WriteLine($"GitHub, HTTP cancellation, admin roles and code audit: {passed} checks passed. Outbound GitHub and AI HTTP were simulated; no live provider claim.");
+    await EmailSecurityChecks.RunAsync(app.Services, origin, github, testClock, mail, Check);
+    await BackendHardeningChecks.RunAsync(app.Services, origin, testClock, mail, Check);
+    await ArchiveConsistencyChecks.RunAsync(Check);
+    Console.WriteLine($"GitHub, HTTP cancellation, roles, code audit and email security: {passed} checks passed. GitHub, AI and email providers were simulated; no live provider claim.");
 }
 finally { await app.StopAsync(); }

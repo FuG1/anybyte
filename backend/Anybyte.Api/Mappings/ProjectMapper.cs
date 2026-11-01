@@ -1,9 +1,8 @@
 namespace Anybyte.Mappings;
-public sealed class ProjectMapper(AppDb db) : IProjectMapper
+public sealed class ProjectMapper : IProjectMapper
 {
-    public async Task<ProjectResponse> ToResponseAsync(Project project, bool owner = false)
+    public ProjectResponse ToResponse(Project project, PublicUserResponse? seller, bool owner = false)
     {
-        var seller = await db.Users.FindAsync(project.SellerId);
         return new ProjectResponse
         {
             Id = project.Id,
@@ -38,7 +37,7 @@ public sealed class ProjectMapper(AppDb db) : IProjectMapper
             CodeUpdatedAt = project.CodeUpdatedAt,
             CreatedAt = project.CreatedAt,
             UpdatedAt = project.UpdatedAt,
-            Seller = seller == null ? null : UserMapper.ToPublicResponse(seller)
+            Seller = seller
         };
     }
 }

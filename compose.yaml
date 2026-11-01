@@ -29,6 +29,13 @@ services:
       GitHub__ClientSecret: ${GITHUB_CLIENT_SECRET:-}
       GitHub__CallbackUrl: ${GITHUB_CALLBACK_URL:-https://localhost/api/github/callback}
       GitHub__AppSlug: ${GITHUB_APP_SLUG:-}
+      Email__Enabled: ${EMAIL_ENABLED:-false}
+      Email__RequireGitHubCode: ${EMAIL_REQUIRE_GITHUB_CODE:-true}
+      Email__Host: smtp.mail.ru
+      Email__Port: "465"
+      Email__From: ${EMAIL_FROM:-noreply@any-byte.ru}
+      Email__Username: ${EMAIL_USERNAME:-noreply@any-byte.ru}
+      Email__Password: ${EMAIL_PASSWORD:-}
       AI__Enabled: ${AI_ENABLED:-false}
       AI__Provider: ${AI_PROVIDER:-}
       AI__ApiKey: ${AI_API_KEY:-}

@@ -19,6 +19,10 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
         {
             await WriteErrorAsync(context, exception.Status, exception.Message);
         }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        {
+            await WriteErrorAsync(context, 409, "Данные изменились. Обновите страницу и повторите действие.");
+        }
         catch (AntiforgeryValidationException)
         {
             await WriteErrorAsync(context, 400, "Сессия формы устарела. Обновите страницу.");
@@ -29,7 +33,13 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
         }
         catch (Exception exception)
         {
-            logger.LogError("Request failed: {Type}", exception.GetType().Name);
+            // Never log exception messages/SQL/provider response bodies: they may contain credentials.
+            logger.LogError("Request failed: {Type}; TraceId={TraceId}; Method={Method}; Endpoint={Endpoint}; Frames={Frames}",
+                exception.GetType().Name, context.TraceIdentifier, context.Request.Method,
+                context.GetEndpoint()?.DisplayName,
+                string.Join(" <- ", (new System.Diagnostics.StackTrace(exception, false).GetFrames() ?? [])
+                    .Select(x => x.GetMethod()).Where(x => x?.DeclaringType?.Namespace?.StartsWith("Anybyte") == true)
+                    .Take(8).Select(x => x!.DeclaringType!.Name + "." + x.Name)));
             await WriteErrorAsync(context, 500, "Не удалось выполнить запрос. Повторите попытку.");
         }
     }
@@ -42,6 +52,7 @@ public sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExce
         if (context.Response.HasStarted || context.RequestAborted.IsCancellationRequested)
             return;
         context.Response.StatusCode = status;
+        context.Response.Headers["X-Request-Id"] = context.TraceIdentifier;
         try
         {
             await context.Response.WriteAsJsonAsync(new { error = message }, context.RequestAborted);

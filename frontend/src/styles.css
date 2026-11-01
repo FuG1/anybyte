@@ -9026,3 +9026,10 @@ strong {
 .ban-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .ban-reason { max-width: 250px; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .ban-actions .button { width: 100%; } .ban-screen { padding-top: 12px; } }
+/* Account security uses the same form system as the profile and sign-in dialog. */
+.email-login-page { max-width: 620px; padding-top: 48px; padding-bottom: 64px; }
+.email-verification .security-symbol { display: inline-flex; padding: 14px; border-radius: 16px; color: #315bff; background: #eef2ff; margin-bottom: 8px; }
+.email-verification .verification-code { letter-spacing: .35em; font-size: 26px; font-weight: 700; }
+.email-verification > .text-link { display: block; margin-top: 16px; }
+.email-verification .text-link:disabled { opacity: .55; cursor: default; }
+.account-security h2 { display: flex; align-items: center; gap: 10px; }

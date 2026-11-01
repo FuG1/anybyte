@@ -2,6 +2,8 @@
 
 В репозитории добавлено приложение. Инструкция, точный состав возможностей и ограничения реализации: [README](../README.md).
 
+Текущая организация исходников: [структура проекта](project-structure.md). Серверные слои разделены на тематические подпапки; страницы, компоненты и типы фронтенда находятся в `features`, общие элементы — в `shared`, сборка приложения — в `app`.
+
 Заметки 00–16 описывают исходное предложение. Текущий MVP использует один ASP.NET Core backend, EF Core, PostgreSQL (или SQLite для демо), React/TypeScript, SignalR и два BackgroundService: очередь аудита и outbox. Файлы находятся в приватном локальном volume вместо S3. Модули пока организованы файлами одного проекта, без отдельных assembly.
 
 Backend переведён с Minimal API на MVC-контроллеры. Структура: `Controllers`, `Servises`, `Interface`, `Models`, `Contracts`; дополнительные папки `Data/Configurations`, `Mappings`, `Validation`, `Middleware`, `BackgroundServices`, `Hubs`, `Extensions`, `Exceptions`, `Serialization`. Каждая модель, DTO и сервис находится в своём файле. `Data/AppDb.cs` содержит только контекст EF, а `Program.cs` — запуск и HTTP pipeline. Сервисы подключены через DI по интерфейсам. Маршруты, JSON-контракты и схема БД сохранены.
