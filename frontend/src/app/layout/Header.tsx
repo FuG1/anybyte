@@ -65,9 +65,6 @@ export function Header() {
           <nav className="desktop-nav" aria-label="Основная навигация">
             <NavLink to="/catalog">Каталог проектов</NavLink>
             <NavLink to="/how-it-works">Как это работает</NavLink>
-            <NavLink to="/how-it-works#ai">
-              ИИ-аудит <span className="nav-new">NEW</span>
-            </NavLink>
           </nav>
           <div className="header-actions">
             <Link
@@ -179,7 +176,11 @@ export function Header() {
                 Войти
               </button>
             )}
-            <Link to="/projects/new" className="button header-publish">
+            <Link
+              to="/projects/new"
+              className="button header-publish"
+              aria-label="Продать проект"
+            >
               <Plus size={17} />
               <span>Продать проект</span>
             </Link>
@@ -196,7 +197,7 @@ export function Header() {
         {menu && (
           <nav className="mobile-nav">
             <NavLink to="/catalog">Каталог проектов</NavLink>
-            <NavLink to="/how-it-works">Как это работает и ИИ-аудит</NavLink>
+            <NavLink to="/how-it-works">Как это работает</NavLink>
             <NavLink to="/favorites">Избранное</NavLink>
             <NavLink to="/messages">Сообщения</NavLink>
             {session.user ? (

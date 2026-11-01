@@ -29,6 +29,7 @@ import { Empty } from "../shared/ui/Feedback";
 import { AppContext } from "./AppContext";
 import { Footer } from "./layout/Footer";
 import { Header } from "./layout/Header";
+import { CookieNotice } from "./layout/CookieNotice";
 
 const initial: Session = {
   user: null,
@@ -271,6 +272,7 @@ export default function App() {
         )}
       </main>
       {!session.user?.blocked && <Footer />}
+      <CookieNotice />
       {authOpen && (
         <AuthModal
           onClose={() => {

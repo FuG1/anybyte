@@ -1,50 +1,51 @@
-import { ArrowUpRight, ShieldCheck, Terminal } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Brand } from "../../shared/ui/Brand";
 
 export function HeroArt() {
+  const artRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const art = artRef.current;
+    if (!art) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = art.querySelector<HTMLElement>(".hero-animation");
+    if (!animation) return;
+    const handlePointerMove = (event: PointerEvent) => {
+      const bounds = art.getBoundingClientRect();
+      const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+      const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+      animation.style.setProperty(
+        "--pointer-x",
+        `${Math.max(-1, Math.min(1, x))}`,
+      );
+      animation.style.setProperty(
+        "--pointer-y",
+        `${Math.max(-1, Math.min(1, y))}`,
+      );
+    };
+    const resetPointer = () => {
+      animation.style.setProperty("--pointer-x", "0");
+      animation.style.setProperty("--pointer-y", "0");
+    };
+    art.addEventListener("pointermove", handlePointerMove, { passive: true });
+    art.addEventListener("pointerleave", resetPointer);
+    return () => {
+      art.removeEventListener("pointermove", handlePointerMove);
+      art.removeEventListener("pointerleave", resetPointer);
+    };
+  }, []);
   return (
-    <div className="hero-art" aria-hidden="true">
-      <div className="hero-grid" />
-      <div className="hero-orbit orbit-one" />
-      <div className="hero-orbit orbit-two" />
-      <div className="hero-glyph">
-        <Brand symbolOnly />
-      </div>
-      <div className="hero-terminal">
-        <div className="terminal-header">
-          <span>
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>next-chapter.ts</span>
-          <Terminal size={13} />
+    <div className="hero-art" ref={artRef} aria-hidden="true">
+      <div className="hero-animation">
+        <div className="hero-animation-glow" />
+        <div className="hero-animation-ring ring-one" />
+        <div className="hero-animation-ring ring-two" />
+        <div className="hero-animation-core">
+          <Brand symbolOnly />
         </div>
-        <code>
-          <span className="code-purple">const</span> project = {"{"}
-          <br />
-          　idea: <span className="code-lime">'something great'</span>,<br />
-          　status: <span className="code-lime">'ready for you'</span>,<br />
-          　nextChapter: <span className="code-purple">true</span>
-          <br />
-          {"}"};<br />
-          <br />
-          <span className="code-comment">// Всё только начинается.</span>
-        </code>
+        <span className="hero-animation-dot dot-one" />
+        <span className="hero-animation-dot dot-two" />
+        <span className="hero-animation-dot dot-three" />
       </div>
-      <div className="floating-audit">
-        <span className="floating-audit-icon">
-          <ShieldCheck size={20} />
-        </span>
-        <div>
-          <small>Хорошим идеям нужен следующий шаг.</small>
-          <strong>
-            Новая глава — за вами <ArrowUpRight size={15} />
-          </strong>
-        </div>
-      </div>
-      <span className="hero-spark">✳</span>
-      <span className="hero-coordinates">55.7558° N　37.6173° E</span>
     </div>
   );
 }

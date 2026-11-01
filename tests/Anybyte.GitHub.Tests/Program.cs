@@ -162,7 +162,7 @@ if (serveUi)
         var participant = new User { Email = "paging-participant@example.test", Name = "Собеседник для проверки" };
         db.Users.Add(participant);
         var projects = Enumerable.Range(1, 55).Select(i => new Project { SellerId = fixtureUser.Id, Title = $"Проверка страниц {i:00}",
-            Tagline = "Демонстрационные данные проверки", Description = "Только тестовая база", Price = i * 1000, Review = "approved", Source = "demo" }).ToArray();
+            Tagline = "Демонстрационные данные проверки", Description = "Только тестовая база", Price = i * 1000, Review = "approved", Source = "demo", Featured = i <= 3 }).ToArray();
         db.Projects.AddRange(projects);
         var chat = new Conversation { SellerId = fixtureUser.Id, BuyerId = participant.Id, ProjectId = projects[0].Id, Subject = "Проверка истории сообщений" };
         db.Conversations.Add(chat);
