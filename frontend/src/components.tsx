@@ -511,11 +511,6 @@ export function ProjectCard({
         <Link to={"/projects/" + p.id} tabIndex={-1} aria-hidden="true">
           <ProductArt kind={p.cover} title={p.title} />
         </Link>
-        {p.featured && (
-          <span className="featured-label">
-            <Sparkles size={12} /> Выбор anybyte
-          </span>
-        )}
         <button
           className={"favorite-button " + (favorite ? "active" : "")}
           onClick={() => onFavorite(p)}
@@ -606,15 +601,40 @@ export function HeroArt() {
   return (
     <div className="hero-art" ref={artRef} aria-hidden="true">
       <div className="hero-animation">
-        <div className="hero-animation-glow" />
-        <div className="hero-animation-ring ring-one" />
-        <div className="hero-animation-ring ring-two" />
-        <div className="hero-animation-core">
-          <Brand symbolOnly />
+        <div className="anybyte-hero-stage">
+          <div className="anybyte-hero-ab-wrap">
+            <svg viewBox="0 0 430 310" aria-hidden="true">
+              <path className="ab-glyph-a" pathLength="1000" d="M144 252 L58 252 L58 132 L178 132 L178 270" />
+              <path className="ab-glyph-b" pathLength="1000" d="M230 42 L230 252 L350 252 L350 132 L248 132" />
+              <g className="ab-lime-spark">
+                <line x1="332" y1="26" x2="332" y2="82" />
+                <line x1="304" y1="54" x2="360" y2="54" />
+                <line x1="312" y1="34" x2="352" y2="74" />
+                <line x1="352" y1="34" x2="312" y2="74" />
+              </g>
+            </svg>
+          </div>
+          <div className="anybyte-code-card">
+            <div className="code-card-header">
+              <span className="code-dots"><i /> <i /> <i /></span>
+              <span>next-chapter.ts</span>
+              <span>&gt;_</span>
+            </div>
+            <div><b>const</b> project = {"{"}</div>
+            <div className="code-indent">idea: <em>'something great'</em>,</div>
+            <div className="code-indent">status: <em>'ready for you'</em>,</div>
+            <div className="code-indent">nextChapter: <strong>true</strong></div>
+            <div>{"};"}</div>
+            <div className="code-comment">// Всё только начинается.</div>
+          </div>
+          <div className="anybyte-next-badge">
+            <div className="next-badge-check">✓</div>
+            <div>
+              <small>Хорошим идеям нужен следующий шаг.</small>
+              <b>Новая глава — за вами <span>↗</span></b>
+            </div>
+          </div>
         </div>
-        <span className="hero-animation-dot dot-one" />
-        <span className="hero-animation-dot dot-two" />
-        <span className="hero-animation-dot dot-three" />
       </div>
     </div>
   );

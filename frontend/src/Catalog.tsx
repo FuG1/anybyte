@@ -94,14 +94,17 @@ export function Home() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <span className="search-shortcut">↵</span>
             <Button type="submit">
               Найти проект <ArrowRight size={16} />
             </Button>
           </form>
-          <Link to="/catalog" className="filters-link">
+          <Link
+            to="/catalog"
+            className="filters-link"
+            aria-label="Фильтры"
+            title="Фильтры"
+          >
             <SlidersHorizontal size={18} />
-            Фильтры
           </Link>
         </div>
         {featured.length > 0 && (
@@ -109,7 +112,7 @@ export function Home() {
             <div className="section-heading">
               <div>
                 <span className="section-kicker">
-                  <Sparkles size={15} /> СТОИТ ПРИСМОТРЕТЬСЯ
+                  СТОИТ ПРИСМОТРЕТЬСЯ
                 </span>
                 <h2>Хороший код. Большие возможности.</h2>
               </div>

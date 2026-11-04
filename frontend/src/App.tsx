@@ -42,16 +42,17 @@ import { api, post, setCsrf } from "./api";
 import type { Session, Project, Notification } from "./types";
 import { Avatar, Brand, Button, Modal, ErrorBox, Empty } from "./components";
 import { Home, Catalog, HowItWorks } from "./Catalog";
-import { ProjectPage, Editor } from "./ProjectPages";
+import { ProjectPage } from "./pages/projects/ProjectPage";
+import { Editor } from "./pages/projects/Editor";
 import { GitHubResultPage } from "./GitHubConnection";
 import { BanScreen } from "./BanScreen";
+import { Dashboard } from "./pages/workspace/Dashboard";
 import {
-  Dashboard,
   ProfilePage,
   PublicProfile,
-  Messages,
-  AdminPage,
-} from "./Workspace";
+} from "./pages/workspace/Profiles";
+import { Messages } from "./pages/workspace/Messages";
+import { AdminPage } from "./pages/workspace/Admin";
 
 type Context = {
   session: Session;
@@ -342,18 +343,69 @@ export default function App() {
   );
 }
 function CookieNotice({ onAccept }: { onAccept: () => void }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   return (
-    <aside className="cookie-notice" role="dialog" aria-label="Уведомление о cookie">
-      <div>
-        <strong>Мы используем cookie</strong>
-        <p>
-          Они нужны для работы входа, сессии и сохранения настроек сайта.
+    <aside
+      className={"cookie-notice " + (detailsOpen ? "details-open" : "")}
+      role="dialog"
+      aria-label="Настройки файлов cookie"
+      aria-describedby="cookie-notice-description"
+    >
+      <div className="cookie-notice-copy">
+        <strong>
+          <CookieAnimatedText text="Ваши настройки — под вашим контролем." />
+        </strong>
+        <p id="cookie-notice-description">
+          <CookieAnimatedText text="Мы используем обязательные cookie, чтобы работали вход, сессия и ваши настройки. Необязательные cookie сейчас не включены." />
         </p>
+        <button
+          className="cookie-details-toggle"
+          type="button"
+          aria-expanded={detailsOpen}
+          onClick={() => setDetailsOpen((open) => !open)}
+        >
+          <CookieAnimatedText
+            text={detailsOpen ? "Скрыть детали" : "Подробнее о cookie"}
+          />
+        </button>
+        {detailsOpen && (
+          <div className="cookie-details">
+            <div>
+              <b><CookieAnimatedText text="Обязательные" /></b>
+              <span><CookieAnimatedText text="Всегда включены: вход, безопасность и сохранение настроек." /></span>
+            </div>
+            <div>
+              <b><CookieAnimatedText text="Аналитические и рекламные" /></b>
+              <span><CookieAnimatedText text="Не используются, поэтому отдельно разрешать их не нужно." /></span>
+            </div>
+          </div>
+        )}
       </div>
-      <button className="button small" onClick={onAccept}>
-        Понятно
-      </button>
+      <div className="cookie-notice-actions">
+        <button className="cookie-secondary-button" onClick={onAccept}>
+          <CookieAnimatedText text="Только необходимые" />
+        </button>
+        <button className="button small" onClick={onAccept}>
+          <CookieAnimatedText text="Принять все" />
+        </button>
+      </div>
     </aside>
+  );
+}
+function CookieAnimatedText({ text }: { text: string }) {
+  return (
+    <span className="cookie-animated-text" aria-label={text}>
+      {Array.from(text).map((character, index) => (
+        <span
+          className="cookie-animated-character"
+          key={`${character}-${index}`}
+          aria-hidden="true"
+          style={{ animationDelay: `${index * 12}ms` }}
+        >
+          {character === " " ? "\u00a0" : character}
+        </span>
+      ))}
+    </span>
   );
 }
 function Header() {
@@ -364,7 +416,9 @@ function Header() {
     [activity, setActivity] = useState<{
       unread: number;
       notifications: Notification[];
-    }>({ unread: 0, notifications: [] });
+    }>({ unread: 0, notifications: []     });
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
   const loc = useLocation();
   const nav = useNavigate();
   useEffect(() => {
@@ -372,6 +426,34 @@ function Header() {
     setDropdown(false);
     setNotifications(false);
   }, [loc.pathname]);
+  useEffect(() => {
+    if (!notifications) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (
+        notificationsRef.current &&
+        !notificationsRef.current.contains(event.target as Node)
+      ) {
+        setNotifications(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () =>
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [notifications]);
+  useEffect(() => {
+    if (!dropdown) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(event.target as Node)
+      ) {
+        setDropdown(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () =>
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [dropdown]);
   useEffect(() => {
     if (!session.user) {
       setActivity({ unread: 0, notifications: [] });
@@ -425,7 +507,7 @@ function Header() {
                     </span>
                   )}
                 </Link>
-                <div className="dropdown-wrap">
+                <div className="dropdown-wrap" ref={notificationsRef}>
                   <button
                     className="icon-button desktop-action"
                     onClick={() => {
@@ -463,7 +545,7 @@ function Header() {
                     </div>
                   )}
                 </div>
-                <div className="dropdown-wrap">
+                <div className="dropdown-wrap" ref={accountRef}>
                   <button
                     className="account-button"
                     onClick={() => setDropdown(!dropdown)}
@@ -547,19 +629,6 @@ function Header() {
           </nav>
         )}
       </header>
-      {session.demo && (
-        <div className="demo-ribbon">
-          <span />
-          <b>Демо-режим</b>
-          <span className="demo-ribbon-copy">
-            Объявления и оценки вымышлены. Все действия сохраняются в локальной
-            базе.
-          </span>
-          <button onClick={() => auth()}>
-            Сменить роль <ArrowUpRight size={12} />
-          </button>
-        </div>
-      )}
     </>
   );
 }
@@ -776,9 +845,7 @@ function Footer() {
       <div className="container footer-bottom">
         <span>© {new Date().getFullYear()} anybyte</span>
         <span>
-          {session.demo
-            ? "Демонстрационный режим · данные вымышлены"
-            : "Код с продолжением"}{" "}
+          Код с продолжением{" "}
           <span className="footer-asterisk">✳</span>
         </span>
       </div>
