@@ -10,3 +10,11 @@
 artifacts/
 *.user
 *.log
+
+# Local IDE settings
+.idea/
+*.iml
+.vs/
+
+# TypeScript incremental build cache
+*.tsbuildinfo

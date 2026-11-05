@@ -47,11 +47,11 @@ public sealed class AdminService(
         RequestPage.Headers(http.HttpContext, logPage, await logs.CountAsync(ct), "logs-");
         var projectDtos = await ProjectResponses.MapAsync(db, mapper, await projects.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip(projectPage.Offset).Take(projectPage.Size).ToListAsync(ct), true, ct);
         var userRows = await users.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip(userPage.Offset).Take(userPage.Size)
-            .Select(x => new { x.Id, x.Name, x.Email, x.Role, x.Blocked, x.GitHubLogin, x.CreatedAt }).ToListAsync(ct);
+            .Select(x => new { x.Id, x.Name, x.Email, x.Role, x.Blocked, x.GitHubLogin, x.CreatedAt, x.AvatarMediaId }).ToListAsync(ct);
         var blockedIds = userRows.Where(x => x.Blocked).Select(x => x.Id).ToArray();
         var banRows = await db.UserBans.AsNoTracking().Where(x => blockedIds.Contains(x.UserId)).ToDictionaryAsync(x => x.UserId, ct);
         var userDtos = userRows.Select(x => new AdminUserResponse(x.Id, x.Name, x.Email, x.Role, x.Blocked, x.GitHubLogin, x.CreatedAt,
-            !x.Blocked ? null : banRows.TryGetValue(x.Id, out var ban) ? BanResponse.From(ban.Reason, ban.StartedAt, ban.Until) : BanResponse.From("Аккаунт заблокирован администрацией платформы.", null, null))).ToArray();
+            !x.Blocked ? null : banRows.TryGetValue(x.Id, out var ban) ? BanResponse.From(ban.Reason, ban.StartedAt, ban.Until) : BanResponse.From("Аккаунт заблокирован администрацией платформы.", null, null), Anybyte.Mappings.UserMapper.AvatarUrl(x.AvatarMediaId))).ToArray();
         var reportDtos = await reports.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip(reportPage.Offset).Take(reportPage.Size)
             .Select(x => new AdminReportResponse(x.Id, x.ReporterId, x.ProjectId, x.MessageId, x.Reason, x.Status, x.Resolution, x.CreatedAt,
                 db.Messages.Where(m => m.Id == x.MessageId).Select(m => m.Text).FirstOrDefault())).ToListAsync(ct);

@@ -364,7 +364,7 @@ export function ProjectPage() {
             </div>
             <div className="purchase-divider" />
             <Link to={"/users/" + p.seller.id} className="seller-profile">
-              <Avatar name={p.seller.name} />
+              <Avatar name={p.seller.name} src={p.seller.avatarUrl} />
               <span>
                 <strong>{p.seller.name}</strong>
                 <small>

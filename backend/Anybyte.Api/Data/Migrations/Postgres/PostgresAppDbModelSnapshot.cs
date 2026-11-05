@@ -716,6 +716,9 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("uuid")
                         .HasColumnName("Id");
 
+                    b.Property<Guid?>("AvatarMediaId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Bio")
                         .IsRequired()
                         .HasColumnType("text")
@@ -776,6 +779,8 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnName("Role");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AvatarMediaId");
 
                     b.HasIndex("Email")
                         .IsUnique();
@@ -887,6 +892,14 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Anybyte.Models.User", b =>
+                {
+                    b.HasOne("Anybyte.Models.Media", null)
+                        .WithMany()
+                        .HasForeignKey("AvatarMediaId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 #pragma warning restore 612, 618
         }

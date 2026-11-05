@@ -9,6 +9,7 @@ namespace Anybyte.Models;
 [Index(nameof(GitHubId), IsUnique = true)]
 public class User
 {
+    public Guid? AvatarMediaId { get; set; }
     public bool RegistrationPending { get; set; }
     [Key]
     [Required]

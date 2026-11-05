@@ -3,6 +3,7 @@ using Anybyte.Data;
 using Anybyte.Exceptions;
 using Anybyte.Extensions;
 using Anybyte.Interface;
+using Anybyte.Mappings;
 using Anybyte.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,7 +34,7 @@ public sealed class ConversationsService(AppDb db, IAccessService access, IHttpC
         var userIds = rows.Select(x => x.Chat.BuyerId == userId ? x.Chat.SellerId : x.Chat.BuyerId).Distinct().ToArray();
         var projectIds = rows.Select(x => x.Chat.ProjectId).Distinct().ToArray();
         var users = await db.Users.AsNoTracking().Where(x => userIds.Contains(x.Id))
-            .Select(x => new PublicUserResponse(x.Id, x.Name, x.Bio, x.Contacts, x.GitHubLogin, x.CreatedAt)).ToDictionaryAsync(x => x.Id, ct);
+            .Select(x => new PublicUserResponse(x.Id, x.Name, x.Bio, x.Contacts, x.GitHubLogin, x.CreatedAt, UserMapper.AvatarUrl(x.AvatarMediaId))).ToDictionaryAsync(x => x.Id, ct);
         var projects = await db.Projects.AsNoTracking().Where(x => projectIds.Contains(x.Id))
             .Select(x => new ProjectPreview(x.Id, x.Title, x.Price, x.Cover)).ToDictionaryAsync(x => x.Id, ct);
         return rows.Select(x => new ConversationResponse(x.Chat.Id, x.Chat.BuyerId, x.Chat.SellerId, x.Chat.ProjectId,

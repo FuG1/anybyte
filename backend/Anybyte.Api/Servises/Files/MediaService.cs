@@ -10,7 +10,7 @@ using SkiaSharp;
 namespace Anybyte.Servises;
 public sealed class MediaService(AppDb db, IAccessService access) : IMediaService
 {
-    public async Task<object> UploadAsync(IFormFile file, CancellationToken cancellationToken)
+    public async Task<MediaUploadResponse> UploadAsync(IFormFile file, CancellationToken cancellationToken)
     {
         var user = await access.GetCurrentUserAsync();
         if (await db.Media.CountAsync(x => x.OwnerId == user.Id) >= 100)
@@ -40,13 +40,11 @@ public sealed class MediaService(AppDb db, IAccessService access) : IMediaServic
             ContentType = "image/jpeg",
             Path = Path.GetFullPath(Path.Combine("App_Data/uploads", Guid.NewGuid() + ".jpg"))
         };
+        Directory.CreateDirectory(Path.GetDirectoryName(media.Path)!);
         await File.WriteAllBytesAsync(media.Path, jpeg.ToArray(), cancellationToken);
         db.Media.Add(media);
         await db.SaveChangesAsync();
-        return new
-        {
-            url = "/media/" + media.Id
-        };
+        return new(media.Id, "/media/" + media.Id);
     }
 
     public async Task<FileDownload> DownloadAsync(Guid id)
@@ -56,7 +54,8 @@ public sealed class MediaService(AppDb db, IAccessService access) : IMediaServic
             throw new ApiException(404, "Файл не найден");
         var user = await db.Users.FindAsync(access.UserId);
         var path = "/media/" + id;
-        var pub = await db.Projects.AnyAsync(x => !x.Deleted && !x.Withdrawn && !x.ModerationHidden && x.Review == "approved" && db.Users.Any(u => u.Id == x.SellerId && !u.Blocked) && (x.Cover == path || x.ScreenshotsJson.Contains(path)));
+        var pub = await db.Users.AnyAsync(x => x.AvatarMediaId == id && !x.Blocked && !x.RegistrationPending)
+            || await db.Projects.AnyAsync(x => !x.Deleted && !x.Withdrawn && !x.ModerationHidden && x.Review == "approved" && db.Users.Any(u => u.Id == x.SellerId && !u.Blocked) && (x.Cover == path || x.ScreenshotsJson.Contains(path)));
         if (!pub && media.OwnerId != user?.Id && user?.Staff() != true)
             throw new ApiException(404, "Файл не найден");
         return new FileDownload(media.Path, media.ContentType);

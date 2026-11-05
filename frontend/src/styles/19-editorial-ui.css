@@ -502,7 +502,7 @@ body {
   font-size: 16px;
 }
 
-.messages-page .chat-heading > div > span,
+.messages-page .chat-identity-details > span,
 .messages-page .chat-project small {
   font-size: 12px;
 }

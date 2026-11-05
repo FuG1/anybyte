@@ -33,7 +33,7 @@ export function PublicProfile() {
       ) : (
         <>
           <div className="public-profile-heading">
-            <Avatar name={user.name} size="large" />
+            <Avatar name={user.name} src={user.avatarUrl} size="large" />
             <div>
               <span className="section-kicker">АВТОР ПРОЕКТОВ</span>
               <h1>{user.name}</h1>
