@@ -176,7 +176,7 @@
 .chat-list-item p,
 .chat-list-item b,
 .chat-list-item small,
-.chat-heading > div > span,
+.chat-identity-details > span,
 .chat-project small {
   color: #758aab;
 }

@@ -164,7 +164,22 @@
   display: block;
   font-weight: 750;
 }
-.chat-heading > div > span {
+.chat-identity {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+  border-radius: 6px;
+}
+.chat-identity-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+a.chat-identity:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chat-identity-details > span {
   font-size: 9px;
   color: #a3b4d0;
   display: block;

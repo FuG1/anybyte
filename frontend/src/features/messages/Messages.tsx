@@ -249,20 +249,31 @@ export function Messages() {
                 >
                   <ArrowLeftIcon />
                 </button>
-                <Avatar name={selected.other?.name || "Поддержка"} src={selected.other?.avatarUrl} />
-                <div>
-                  <strong>
-                    {selected.support
-                      ? "Поддержка Anybyte"
-                      : selected.other?.name}
-                  </strong>
-                  <span>
-                    {selected.support
-                      ? "Обращение · " +
-                        (selected.status === "closed" ? "закрыто" : "открыто")
-                      : "Переписка по проекту"}
-                  </span>
-                </div>
+                {!selected.support && selected.other?.id ? (
+                  <Link
+                    className="chat-identity"
+                    to={"/users/" + selected.other.id}
+                    aria-label={"Открыть профиль: " + selected.other.name}
+                  >
+                    <Avatar name={selected.other.name} src={selected.other.avatarUrl} />
+                    <div className="chat-identity-details">
+                      <strong>{selected.other.name}</strong>
+                      <span>Переписка по проекту</span>
+                    </div>
+                  </Link>
+                ) : (
+                  <div className="chat-identity">
+                    <Avatar name={selected.other?.name || "Поддержка"} src={selected.other?.avatarUrl} />
+                    <div className="chat-identity-details">
+                      <strong>{selected.support ? "Поддержка Anybyte" : selected.other?.name}</strong>
+                      <span>
+                        {selected.support
+                          ? "Обращение · " + (selected.status === "closed" ? "закрыто" : "открыто")
+                          : "Переписка по проекту"}
+                      </span>
+                    </div>
+                  </div>
+                )}
                 {!selected.support && (
                   <button
                     className={

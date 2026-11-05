@@ -959,7 +959,7 @@
   .chat-heading strong {
     font-size: 10px;
   }
-  .chat-heading > div > span {
+  .chat-identity-details > span {
     font-size: 8px;
   }
   .chat-heading .avatar {
@@ -2459,7 +2459,7 @@
   .chat-heading strong {
     font-size: 11px;
   }
-  .chat-heading > div > span {
+  .chat-identity-details > span {
     font-size: 8px;
   }
   .chat-heading .avatar {

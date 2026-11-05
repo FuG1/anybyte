@@ -15,6 +15,36 @@ public static class AvatarChecks
         using var owner = new BrowserClient(origin);
         await owner.Register("avatar-" + Guid.NewGuid().ToString("N"));
         var userId = (await owner.Session()).GetProperty("user").GetProperty("id").GetGuid();
+        using var reader = new BrowserClient(origin);
+        await reader.Register("avatar-reader-" + Guid.NewGuid().ToString("N"));
+        var readerId = (await reader.Session()).GetProperty("user").GetProperty("id").GetGuid();
+        var project = new Project { SellerId = userId, Title = "Public avatar fixture", Review = "approved" };
+        var conversation = new Conversation { BuyerId = readerId, SellerId = userId, ProjectId = project.Id };
+        await using (var scope = services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+            db.Projects.Add(project);
+            db.Conversations.Add(conversation);
+            await db.SaveChangesAsync();
+        }
+
+        async Task CheckReaderAvatar(string? expected, string stage)
+        {
+            var chats = await reader.Json("/api/conversations");
+            var chat = chats.EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == conversation.Id);
+            check(chat.GetProperty("other").GetProperty("avatarUrl").GetString() == expected,
+                "Another account receives the avatar in the chat list after " + stage);
+            var detail = await reader.Json("/api/conversations/" + conversation.Id);
+            check(detail.GetProperty("other").GetProperty("avatarUrl").GetString() == expected,
+                "Another account receives the avatar in the selected chat after " + stage);
+            var listing = await reader.Json("/api/projects/" + project.Id);
+            check(listing.GetProperty("seller").GetProperty("avatarUrl").GetString() == expected,
+                "Another account receives the seller avatar on the project page after " + stage);
+            var listings = await reader.Json("/api/projects?seller=" + userId);
+            check(listings.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == project.Id)
+                .GetProperty("seller").GetProperty("avatarUrl").GetString() == expected,
+                "Another account receives the seller avatar in project lists after " + stage);
+        }
         using var anonymous = new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = new(origin) };
         using var image = new SKBitmap(40, 60);
         image.Erase(SKColors.CornflowerBlue);
@@ -43,6 +73,10 @@ public static class AvatarChecks
             var profile = await owner.Json("/api/users/" + userId);
             check(profile.GetProperty("avatarUrl").GetString() == firstUrl,
                 "Public profile exposes the persisted avatar URL");
+            await CheckReaderAvatar(firstUrl, "upload");
+            using (var http = new HttpClient(new HttpClientHandler { UseProxy = false, CookieContainer = reader.Cookies }) { BaseAddress = new(origin) })
+            using (var response = await http.GetAsync(firstUrl))
+                check(response.StatusCode == HttpStatusCode.OK, "Another signed-in account can download the avatar image");
             await Upload(owner, origin, "/api/profile/avatar", "not an image"u8.ToArray(), 400);
             await Upload(owner, origin, "/api/profile/avatar", [], 400);
             await Upload(owner, origin, "/api/profile/avatar", new byte[5 * 1024 * 1024 + 1], 400);
@@ -61,6 +95,7 @@ public static class AvatarChecks
             var second = await Upload(owner, origin, "/api/profile/avatar", bytes);
             var secondUrl = second.GetProperty("avatarUrl").GetString()!;
             var secondId = Guid.Parse(secondUrl.Split('/').Last());
+            await CheckReaderAvatar(secondUrl, "replacement");
             using (var response = await anonymous.GetAsync(firstUrl))
                 check(response.StatusCode == HttpStatusCode.NotFound, "Replacing an avatar revokes access to the unused old image");
             await using (var scope = services.CreateAsyncScope())
@@ -76,6 +111,7 @@ public static class AvatarChecks
             }
             var removed = await owner.Json("/api/profile/avatar", HttpMethod.Delete);
             check(removed.GetProperty("avatarUrl").ValueKind == JsonValueKind.Null, "Removing an avatar restores initials in API responses");
+            await CheckReaderAvatar(null, "removal");
             await owner.Json("/api/profile/avatar", HttpMethod.Delete);
             await using (var scope = services.CreateAsyncScope())
             {
