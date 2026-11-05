@@ -149,7 +149,7 @@ export function AuthModal({
           требуется.
         </p>
       )}
-      {session.demo && (
+      {session.demo && !session.emailSecurityEnabled && (
         <div className="demo-auth">
           <strong>Попробовать без регистрации</strong>
           <p>Демонстрационные аккаунты</p>

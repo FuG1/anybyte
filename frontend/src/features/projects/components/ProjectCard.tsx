@@ -26,11 +26,6 @@ export function ProjectCard({
         <Link to={"/projects/" + p.id} tabIndex={-1} aria-hidden="true">
           <ProductArt kind={p.cover} title={p.title} />
         </Link>
-        {p.featured && (
-          <span className="featured-label">
-            <Sparkles size={12} /> Выбор anybyte
-          </span>
-        )}
         <button
           className={"favorite-button " + (favorite ? "active" : "")}
           onClick={() => onFavorite(p)}

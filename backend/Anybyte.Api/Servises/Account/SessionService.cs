@@ -27,6 +27,10 @@ public sealed class SessionService(
 
     public async Task<SessionResponse> GetAsync()
     {
+        // Remove cookies from the retired optional catalog-preferences feature.
+        foreach (var name in new[] { "anybyte.consent", "anybyte.catalog-sort" })
+            if (Context.Request.Cookies.ContainsKey(name))
+                Context.Response.Cookies.Delete(name, new CookieOptions { Path = "/", HttpOnly = true, SameSite = SameSiteMode.Lax });
         var user = await db.Users.FindAsync(access.UserId);
         var ai = configuration.GetSection("AI").Get<AiAuditOptions>() ?? new();
         Context.Response.Headers.CacheControl = "no-store";
