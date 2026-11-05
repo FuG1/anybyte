@@ -321,6 +321,7 @@ try
     await BackendHardeningChecks.RunAsync(app.Services, origin, testClock, mail, Check);
     await CatalogSearchChecks.RunAsync(app.Services, origin, Check);
     await ArchiveConsistencyChecks.RunAsync(Check);
+    await AvatarChecks.RunAsync(app.Services, origin, Check);
     Console.WriteLine($"GitHub, HTTP cancellation, roles, code audit and email security: {passed} checks passed. GitHub, AI and email providers were simulated; no live provider claim.");
 }
 finally { await app.StopAsync(); }

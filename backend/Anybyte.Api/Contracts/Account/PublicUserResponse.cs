@@ -5,4 +5,5 @@ public record PublicUserResponse(
     string Bio,
     string Contacts,
     [property: System.Text.Json.Serialization.JsonPropertyName("githubLogin")] string? GitHubLogin,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? AvatarUrl = null);

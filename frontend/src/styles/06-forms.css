@@ -398,6 +398,29 @@
   letter-spacing: -0.7px;
   margin: 15px 0 8px;
 }
+.avatar-editor {
+  margin: 14px 0 18px;
+}
+.avatar-editor-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.avatar-editor-actions .button {
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.avatar-editor > small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.avatar-editor .error-box {
+  margin-top: 10px;
+}
 .profile-summary > p {
   font-size: 10px;
   color: #b0bdd2;

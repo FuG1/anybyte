@@ -16,6 +16,7 @@ import { Button } from "../../shared/ui/Button";
 import { ErrorBox } from "../../shared/ui/Feedback";
 import { GitHubConnection } from "../github/GitHubConnection";
 import { AccountSecuritySection } from "./AccountSecuritySection";
+import { AvatarEditor } from "./AvatarEditor";
 
 export function ProfilePage() {
   const { session, refresh, toast } = useApp();
@@ -38,7 +39,8 @@ export function ProfilePage() {
       </div>
       <div className="profile-layout">
         <aside className="profile-summary">
-          <Avatar name={u.name} size="large" />
+          <Avatar name={u.name} src={u.avatarUrl} size="large" />
+          <AvatarEditor />
           <h2>{u.name}</h2>
           <p>{u.email}</p>
           <span className="tag">

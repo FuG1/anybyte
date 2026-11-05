@@ -30,6 +30,8 @@ public class AppDb : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDb).Assembly);
+        modelBuilder.Entity<User>().HasIndex(x => x.AvatarMediaId);
+        modelBuilder.Entity<User>().HasOne<Media>().WithMany().HasForeignKey(x => x.AvatarMediaId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.HasDbFunction(typeof(SearchTypoMatcher).GetMethod(nameof(SearchTypoMatcher.Matches))!)
             .HasName("anybyte_typo_match");
         modelBuilder.Entity<ProjectTag>().HasKey(x => new { x.ProjectId, x.Kind, x.Value });

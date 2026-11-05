@@ -11,4 +11,5 @@ public record UserResponse(
     bool DemoGitHub,
     bool Blocked,
     BanResponse? Ban,
-    bool HasPassword = true);
+    bool HasPassword = true,
+    string? AvatarUrl = null);

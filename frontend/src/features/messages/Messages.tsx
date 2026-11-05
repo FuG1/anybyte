@@ -206,6 +206,7 @@ export function Messages() {
                   >
                     <Avatar
                       name={c.support ? "Поддержка" : c.other?.name || "Автор"}
+                      src={c.support ? undefined : c.other?.avatarUrl}
                     />
                     <div>
                       <span>
@@ -248,7 +249,7 @@ export function Messages() {
                 >
                   <ArrowLeftIcon />
                 </button>
-                <Avatar name={selected.other?.name || "Поддержка"} />
+                <Avatar name={selected.other?.name || "Поддержка"} src={selected.other?.avatarUrl} />
                 <div>
                   <strong>
                     {selected.support

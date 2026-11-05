@@ -158,7 +158,7 @@ export function Header() {
                     aria-label="Меню аккаунта"
                     aria-expanded={dropdown}
                   >
-                    <Avatar name={session.user.name} />
+                    <Avatar name={session.user.name} src={session.user.avatarUrl} />
                     <ChevronDown size={13} />
                   </button>
                   {dropdown && (

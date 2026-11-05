@@ -28,6 +28,7 @@ import { Status } from "../projects/components/Status";
 import type { Project } from "../projects/types";
 
 type AdminUser = {
+  avatarUrl?: string | null;
   id: string;
   name: string;
   email: string;
@@ -422,7 +423,7 @@ export function AdminPage() {
               {data.users
                 .map((u) => (
                   <div key={u.id}>
-                    <Avatar name={u.name} />
+                    <Avatar name={u.name} src={u.avatarUrl} />
                     <div>
                       <strong>{u.name}</strong>
                       <small>{u.email}</small>
