@@ -1,4 +1,4 @@
-param([switch]$SkipBuild, [int]$Port = 5080)
+param([switch]$SkipBuild, [int]$Port = 5080, [switch]$Demo)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 if (-not $SkipBuild) {
@@ -10,9 +10,22 @@ if (-not $SkipBuild) {
     } finally { Pop-Location }
 }
 Push-Location (Join-Path $root 'backend/Anybyte.Api')
+$previousDemo = $env:Demo__Enabled
+$previousEmail = $env:Email__Enabled
 try {
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     $env:App__Origin = "http://localhost:$Port"
+    if ($Demo) {
+        $env:Demo__Enabled = 'true'
+        $env:Email__Enabled = 'false'
+        Write-Output 'Local demo: role sign-in enabled; email verification disabled for this process.'
+    }
     Write-Output "Anybyte: http://localhost:$Port - Ctrl+C to stop"
     dotnet run --urls "http://localhost:$Port"
-} finally { Pop-Location }
+} finally {
+    if ($Demo) {
+        $env:Demo__Enabled = $previousDemo
+        $env:Email__Enabled = $previousEmail
+    }
+    Pop-Location
+}

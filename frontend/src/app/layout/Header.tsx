@@ -12,7 +12,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import type { Notification } from "../../features/messages/types";
 import { api, post } from "../../shared/api/client";
@@ -29,6 +29,30 @@ export function Header() {
       unread: number;
       notifications: Notification[];
     }>({ unread: 0, notifications: [] });
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!notifications && !dropdown) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return;
+      if (!notificationsRef.current?.contains(event.target))
+        setNotifications(false);
+      if (!accountRef.current?.contains(event.target)) setDropdown(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const active = notifications ? notificationsRef : accountRef;
+      setNotifications(false);
+      setDropdown(false);
+      active.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [notifications, dropdown]);
   const loc = useLocation();
   const nav = useNavigate();
   useEffect(() => {
@@ -89,7 +113,7 @@ export function Header() {
                     </span>
                   )}
                 </Link>
-                <div className="dropdown-wrap">
+                <div className="dropdown-wrap" ref={notificationsRef}>
                   <button
                     className="icon-button desktop-action"
                     onClick={() => {
@@ -127,7 +151,7 @@ export function Header() {
                     </div>
                   )}
                 </div>
-                <div className="dropdown-wrap">
+                <div className="dropdown-wrap" ref={accountRef}>
                   <button
                     className="account-button"
                     onClick={() => setDropdown(!dropdown)}
@@ -215,19 +239,6 @@ export function Header() {
           </nav>
         )}
       </header>
-      {session.demo && (
-        <div className="demo-ribbon">
-          <span />
-          <b>Демо-режим</b>
-          <span className="demo-ribbon-copy">
-            Объявления и оценки вымышлены. Все действия сохраняются в локальной
-            базе.
-          </span>
-          <button onClick={() => auth()}>
-            Сменить роль <ArrowUpRight size={12} />
-          </button>
-        </div>
-      )}
     </>
   );
 }
