@@ -34,7 +34,7 @@ public sealed class SessionService(
         var user = await db.Users.FindAsync(access.UserId);
         var ai = configuration.GetSection("AI").Get<AiAuditOptions>() ?? new();
         Context.Response.Headers.CacheControl = "no-store";
-        return new SessionResponse(user == null ? null : UserMapper.ToResponse(user, await bans.GetAsync(user)), antiforgery.GetAndStoreTokens(Context).RequestToken, configuration.GetValue<bool>("Demo:Enabled"), githubOptions.Value.IsConfigured, ai.IsConfigured, emailOptions.Value.Enabled);
+        return new SessionResponse(user == null ? null : UserMapper.ToResponse(user, await bans.GetAsync(user)), antiforgery.GetAndStoreTokens(Context).RequestToken, configuration.GetValue<bool>("Demo:Enabled"), githubOptions.Value.IsConfigured, ai.IsConfigured, emailOptions.Value.Enabled, WalletService.Enabled(configuration));
     }
 
     public async Task SignInAsync(User user, bool emailFactor = false, string method = "password")

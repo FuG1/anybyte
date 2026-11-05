@@ -329,12 +329,27 @@ export function ProjectPage() {
             {owner ? (
               <Link
                 className="button full-width"
-                to={"/projects/" + p.id + "/edit"}
+                to={
+                  p.status === "reserved"
+                    ? "/wallet"
+                    : "/projects/" + p.id + "/edit"
+                }
               >
-                Управлять проектом <ArrowUpRight size={17} />
+                {p.status === "reserved"
+                  ? "Перейти к сделке"
+                  : "Управлять проектом"}{" "}
+                <ArrowUpRight size={17} />
               </Link>
             ) : p.status === "selling" ? (
               <>
+                {session.walletEnabled && p.testCheckoutEnabled && (
+                  <Link
+                    className="button full-width"
+                    to={"/wallet/checkout/" + p.id}
+                  >
+                    Купить за тестовые деньги
+                  </Link>
+                )}
                 <Button
                   className="full-width"
                   disabled={busy}
@@ -352,14 +367,26 @@ export function ProjectPage() {
                 </Button>
               </>
             ) : (
-              <div className="notice">Проект уже не продаётся</div>
+              <div className="notice">
+                {p.status === "reserved"
+                  ? "Проект зарезервирован"
+                  : "Проект уже не продаётся"}
+                {p.status === "reserved" && session.walletEnabled && (
+                  <Link className="text-link" to="/wallet">
+                    {" "}
+                    Мои сделки
+                  </Link>
+                )}
+              </div>
             )}
             <div className="purchase-includes">
               <ShieldCheck size={16} />
               <span>
                 Сначала обсудите детали.
                 <br />
-                Расчёты — вне платформы.
+                {session.walletEnabled && p.testCheckoutEnabled
+                  ? "В кошельке доступны только тестовые расчёты."
+                  : "Расчёты — вне платформы."}
               </span>
             </div>
             <div className="purchase-divider" />

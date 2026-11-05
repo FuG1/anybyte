@@ -10,6 +10,7 @@ public sealed class ProjectMapper : IProjectMapper
         return new ProjectResponse
         {
             Id = project.Id,
+            TestCheckoutEnabled = project.Source == "demo" || project.TestCheckoutEnabled,
             SellerId = project.SellerId,
             Title = project.Title,
             Tagline = project.Tagline,

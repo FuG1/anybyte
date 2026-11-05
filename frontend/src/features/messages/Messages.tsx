@@ -340,6 +340,7 @@ export function Messages() {
                             Предложение цены
                           </span>
                           <strong>{money(m.offer)}</strong>
+                          {m.accepted && session.walletEnabled && selected.buyerId === session.user?.id && selected.projectId && <Link to={"/wallet/checkout/" + selected.projectId}>Перейти к тестовой оплате</Link>}
                           {m.accepted ? (
                             <span className="offer-accepted">
                               <CheckCircle2 size={14} />

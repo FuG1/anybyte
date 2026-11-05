@@ -21,7 +21,7 @@ public sealed class ProjectsService(
         var project = await db.Projects.FindAsync(id);
         var user = await db.Users.FindAsync(access.UserId);
         var seller = project == null ? null : await db.Users.FindAsync(project.SellerId);
-        if (project == null || project.Deleted || seller?.Blocked == true && user?.Staff() != true || project.Status is not ("selling" or "sold") && user?.Id != project.SellerId && user?.Staff() != true)
+        if (project == null || project.Deleted || seller?.Blocked == true && user?.Staff() != true || project.Status is not ("selling" or "sold" or "reserved") && user?.Id != project.SellerId && user?.Staff() != true)
             throw new ApiException(404, "Проект не найден");
         if (user?.Id != project.SellerId)
         {
@@ -52,8 +52,8 @@ public sealed class ProjectsService(
     {
         var user = await access.GetCurrentUserAsync();
         var project = await access.GetOwnedProjectAsync(id, user);
-        if (project.Sold)
-            throw new ApiException(409, "Проданный проект нельзя редактировать");
+        if (project.Sold || project.Reserved)
+            throw new ApiException(409, "Проданный или зарезервированный проект нельзя редактировать");
         ProjectRules.Apply(project, request);
         await assets.VerifyMediaAsync(project, user);
         project.Review = "draft";
@@ -68,8 +68,8 @@ public sealed class ProjectsService(
         var project = await access.GetOwnedProjectAsync(id, user);
         if (project.Source == "none" || !project.RightsConfirmed || user.GitHubId == null && !user.DemoGitHub)
             throw new ApiException(400, "Подключите репозиторий или ZIP, привяжите GitHub и подтвердите права");
-        if (project.Sold)
-            throw new ApiException(409, "Проект уже продан");
+        if (project.Sold || project.Reserved)
+            throw new ApiException(409, "Проект уже продан или зарезервирован");
         project.Review = "pending";
         project.ReviewReason = null;
         project.Withdrawn = false;
@@ -82,6 +82,7 @@ public sealed class ProjectsService(
     {
         var user = await access.GetCurrentUserAsync();
         var project = await access.GetOwnedProjectAsync(id, user);
+        if (project.Reserved) throw new ApiException(409, "Сначала завершите или отмените тестовую сделку в кошельке");
         switch (action)
         {
             case "hide":
