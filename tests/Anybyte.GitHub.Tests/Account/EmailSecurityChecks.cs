@@ -224,6 +224,45 @@ public static class EmailSecurityChecks
             await simultaneous.Session();
             await Confirm(simultaneous, cancelledCode, 400);
             check(true, "Logout cancels pending email verification as well as the login session");
+
+            using var recovery = new BrowserClient(origin);
+            await recovery.Session();
+            const string recoveryPath = "/api/security/recovery/";
+            var address = "mail-register@example.test";
+            var recoveredPassword = new { newPassword = "Recovered-Password-2026" };
+            Task<JsonElement> Recover(string path, object body, int status = 204) =>
+                recovery.Json(recoveryPath + path, HttpMethod.Post, body, status);
+            var before = mail.Letters.Count;
+            await Recover("start", new { email = "missing@example.test" });
+            check(mail.Letters.Count == before, "Unknown address gets the same public response without a recovery email");
+            Tick();
+            await Recover("start", new { email = address.ToUpperInvariant() });
+            var recoveryCode = mail.Last.Code;
+            check(mail.Last.Recipient == address && mail.Last.Subject.Contains("восстановления"), "Recovery code sent to the stored address");
+            await Recover("password", recoveredPassword, 400);
+            var wrongCode = recoveryCode == "123456" ? "654321" : "123456";
+            for (var i = 0; i < 5; i++) await Recover("verify", new { code = wrongCode }, 400);
+            await Recover("verify", new { code = recoveryCode }, 400);
+            Tick();
+            await Recover("start", new { email = address });
+            Tick(11);
+            await Recover("verify", new { code = mail.Last.Code }, 400);
+            await Recover("start", new { email = address });
+            var proof = new { code = mail.Last.Code };
+            await outsider.Json(recoveryPath + "verify", HttpMethod.Post, proof, 400);
+            await Recover("verify", proof);
+            await Recover("verify", proof, 400);
+            check((await recovery.Session()).GetProperty("user").ValueKind == JsonValueKind.Null, "Verified reset code alone does not authenticate");
+            await Recover("password", new { newPassword = "short" }, 400);
+            await Recover("password", recoveredPassword);
+            check((await recovery.Session()).GetProperty("user").GetProperty("email").GetString() == address, "Setting the new password signs in the verified user");
+            await Recover("password", recoveredPassword, 400);
+            check((await registered.Session()).GetProperty("user").ValueKind == JsonValueKind.Null, "Password recovery revokes other signed-in sessions");
+            await registered.Json("/api/auth/login", HttpMethod.Post, new { email = address, password }, 401);
+            Tick();
+            await LoginStart(registered, address, recoveredPassword.newPassword);
+            await Confirm(registered);
+            check((await registered.Session()).GetProperty("user").GetProperty("email").GetString() == address, "Recovered password works through normal sign-in");
         }
         finally { settings.Enabled = false; mail.Fail = false; github.UserId = originalGitHubId; clock.Now = null; }
     }

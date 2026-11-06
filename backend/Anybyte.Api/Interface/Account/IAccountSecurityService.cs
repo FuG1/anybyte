@@ -14,4 +14,7 @@ public interface IAccountSecurityService
     Task<EmailFlowResponse> ResendAsync();
     Task<object> ConfirmAsync(EmailCodeRequest request);
     Task CancelAsync();
+    Task RequestRecoveryAsync(PasswordRecoveryRequest request);
+    Task VerifyRecoveryAsync(EmailCodeRequest request);
+    Task CompleteRecoveryAsync(RecoveredPasswordRequest request);
 }
