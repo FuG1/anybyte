@@ -10,7 +10,6 @@
 
   .home-benefit-card .home-benefit-action {
     margin-top: auto;
-    transform: translateY(10px);
   }
 }
 .section {
@@ -64,7 +63,6 @@
   background: white;
   overflow: hidden;
   transition:
-    transform 0.2s,
     box-shadow 0.2s,
     border-color 0.2s;
   min-width: 0;
@@ -75,7 +73,6 @@
   outline-offset: 3px;
 }
 .project-card:hover {
-  transform: translateY(-4px);
   box-shadow: 0 12px 25px #1527520b;
   border-color: #d1d9ee;
 }

@@ -3,12 +3,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Code2,
+  ChevronDown,
   Search,
   SlidersHorizontal,
   Sparkles,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApp } from "../../app/AppContext";
 import { api } from "../../shared/api/client";
@@ -40,7 +41,20 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
     [result, setResult] = useState<Result>(),
     [error, setError] = useState(""),
     [mobileFilters, setMobileFilters] = useState(false),
+    [expandedFilters, setExpandedFilters] = useState<Set<string>>(new Set()),
+    [sortOpen, setSortOpen] = useState(false),
     [query, setQuery] = useState(params.get("q") || "");
+  const sortRef = useRef<HTMLDivElement>(null);
+  const sortOptions = [
+    ["relevance", "По соответствию запросу"],
+    ["popular", "По популярности"],
+    ["new", "Сначала новые"],
+    ["price-asc", "Сначала дешевле"],
+    ["price-desc", "Сначала дороже"],
+    ["audit", "По оценке аудита"],
+  ] as const;
+  const selectedSort =
+    params.get("sort") || (params.get("q")?.trim() ? "relevance" : "popular");
   const key = params.toString();
   const update = (name: string, value: string) => {
     const p = new URLSearchParams(params);
@@ -58,9 +72,23 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
         : [...values, value].join(","),
     );
   };
+  const toggleFilter = (name: string) =>
+    setExpandedFilters((current) => {
+      const next = new Set(current);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
   useEffect(() => {
     setQuery(params.get("q") || "");
   }, [params.get("q")]);
+  useEffect(() => {
+    const closeSort = (event: PointerEvent) => {
+      if (!sortRef.current?.contains(event.target as Node)) setSortOpen(false);
+    };
+    document.addEventListener("pointerdown", closeSort);
+    return () => document.removeEventListener("pointerdown", closeSort);
+  }, []);
   useEffect(() => {
     let alive = true;
     setError("");
@@ -80,7 +108,7 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
     ([k]) => !["sort", "page"].includes(k),
   );
   return (
-    <div className="container catalog-page">
+    <div className="container catalog-page catalog-page-enter">
       <div className="breadcrumbs">
         <Link to="/">Главная</Link>
         <ChevronRight size={13} />
@@ -145,8 +173,11 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
               Сбросить
             </button>
           </div>
-          <div className="filter-group">
-            <h4>Категория</h4>
+          <div className={"filter-group " + (expandedFilters.has("category") ? "is-expanded" : "")}>
+            <button className="filter-group-heading" type="button" onClick={() => toggleFilter("category")} aria-expanded={expandedFilters.has("category")}>
+              <span>Категория</span><ChevronDown size={16} />
+            </button>
+            <div className="filter-group-content">
             <label className="checkbox-label">
               <input
                 type="radio"
@@ -167,9 +198,13 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
                 {c}
               </label>
             ))}
+            </div>
           </div>
-          <div className="filter-group">
-            <h4>Стоимость, ₽</h4>
+          <div className={"filter-group " + (expandedFilters.has("price") ? "is-expanded" : "")}>
+            <button className="filter-group-heading" type="button" onClick={() => toggleFilter("price")} aria-expanded={expandedFilters.has("price")}>
+              <span>Стоимость, ₽</span><ChevronDown size={16} />
+            </button>
+            <div className="filter-group-content">
             <div className="price-inputs">
               <input
                 type="number"
@@ -212,9 +247,13 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
                 Любая
               </button>
             </div>
+            </div>
           </div>
-          <div className="filter-group">
-            <h4>Технологический стек</h4>
+          <div className={"filter-group " + (expandedFilters.has("stack") ? "is-expanded" : "")}>
+            <button className="filter-group-heading" type="button" onClick={() => toggleFilter("stack")} aria-expanded={expandedFilters.has("stack")}>
+              <span>Технологический стек</span><ChevronDown size={16} />
+            </button>
+            <div className="filter-group-content">
             {[
               "React",
               "Next.js",
@@ -236,9 +275,13 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
                 {s}
               </label>
             ))}
+            </div>
           </div>
-          <div className="filter-group">
-            <h4>Языки программирования</h4>
+          <div className={"filter-group " + (expandedFilters.has("language") ? "is-expanded" : "")}>
+            <button className="filter-group-heading" type="button" onClick={() => toggleFilter("language")} aria-expanded={expandedFilters.has("language")}>
+              <span>Языки программирования</span><ChevronDown size={16} />
+            </button>
+            <div className="filter-group-content">
             {[
               "TypeScript",
               "JavaScript",
@@ -259,9 +302,13 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
                 {s}
               </label>
             ))}
+            </div>
           </div>
-          <div className="filter-group">
-            <h4>Стадия готовности</h4>
+          <div className={"filter-group " + (expandedFilters.has("stage") ? "is-expanded" : "")}>
+            <button className="filter-group-heading" type="button" onClick={() => toggleFilter("stage")} aria-expanded={expandedFilters.has("stage")}>
+              <span>Стадия готовности</span><ChevronDown size={16} />
+            </button>
+            <div className="filter-group-content">
             <select
               aria-label="Стадия"
               value={params.get("stage") || ""}
@@ -272,12 +319,16 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
                 <option key={s}>{s}</option>
               ))}
             </select>
+            </div>
           </div>
-          <div className="filter-group">
-            <h4>
+          <div className={"filter-group " + (expandedFilters.has("audit") ? "is-expanded" : "")}>
+            <button className="filter-group-heading" type="button" onClick={() => toggleFilter("audit")} aria-expanded={expandedFilters.has("audit")}>
+              <span>
               <Sparkles size={14} />
               Оценка аудита
-            </h4>
+              </span><ChevronDown size={16} />
+            </button>
+            <div className="filter-group-content">
             <select
               aria-label="Минимальная оценка аудита"
               value={params.get("audit") || ""}
@@ -291,6 +342,7 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
             <p className="hint">
               Демо-оценки и статические баллы обозначены в карточках.
             </p>
+            </div>
           </div>
           <Button
             className="mobile-filter-apply"
@@ -311,21 +363,44 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
             <span>
               Найдено <b>{result?.total ?? "…"}</b> проектов
             </span>
-            <select
-              aria-label="Сортировка каталога"
-              value={
-                params.get("sort") ||
-                (params.get("q")?.trim() ? "relevance" : "popular")
-              }
-              onChange={(e) => update("sort", e.target.value)}
+            <div
+              className={"sort-control " + (sortOpen ? "is-open" : "")}
+              ref={sortRef}
             >
-              <option value="relevance">По соответствию запросу</option>
-              <option value="popular">По популярности</option>
-              <option value="new">Сначала новые</option>
-              <option value="price-asc">Сначала дешевле</option>
-              <option value="price-desc">Сначала дороже</option>
-              <option value="audit">По оценке аудита</option>
-            </select>
+              <span>Сортировка</span>
+              <div className="sort-menu">
+                <button
+                  type="button"
+                  className="sort-select-trigger"
+                  aria-label="Сортировка каталога"
+                  aria-haspopup="listbox"
+                  aria-expanded={sortOpen}
+                  onClick={() => setSortOpen((open) => !open)}
+                >
+                  {sortOptions.find(([value]) => value === selectedSort)?.[1]}
+                <ChevronDown size={16} aria-hidden="true" />
+                </button>
+                {sortOpen && (
+                  <div className="sort-options" role="listbox">
+                    {sortOptions.map(([value, label]) => (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={selectedSort === value}
+                        className={selectedSort === value ? "selected" : ""}
+                        key={value}
+                        onClick={() => {
+                          update("sort", value);
+                          setSortOpen(false);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
           {active.length > 0 && (
             <div className="active-filters">
@@ -388,7 +463,7 @@ function CatalogContent({ favoritesOnly }: { favoritesOnly: boolean }) {
                   названия или технологии.
                 </p>
               )}
-              <div className="project-grid catalog-grid">
+              <div className="project-grid catalog-grid catalog-results-transition">
                 {result.items.map((p) => (
                   <ProjectCard
                     key={p.id}

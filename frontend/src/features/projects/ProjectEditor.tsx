@@ -17,7 +17,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   useNavigate,
@@ -56,6 +56,9 @@ type ListingForm = {
   demoUrl: string;
 };
 
+const formatPriceInput = (value: number) =>
+  value > 0 ? value.toLocaleString("ru-RU").replace(/\s/g, ".") : "";
+
 const defaults: ListingForm = {
   title: "",
   tagline: "",
@@ -92,6 +95,13 @@ export function Editor() {
     [aiConsent, setAiConsent] = useState(false),
     [audit, setAudit] = useState<Audit>(),
     [loading, setLoading] = useState(!!id);
+  const taglineRef = useRef<HTMLTextAreaElement>(null);
+  const resizeTagline = () => {
+    const textarea = taglineRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  };
   const change = <K extends keyof ListingForm>(key: K, value: ListingForm[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
   const selectRepository = (url: string) => {
@@ -106,6 +116,9 @@ export function Editor() {
       { replace: true },
     );
   };
+  useEffect(() => {
+    resizeTagline();
+  }, [form.tagline]);
   useEffect(() => {
     if (id && p?.id !== id) {
       const controller = new AbortController();
@@ -459,12 +472,16 @@ export function Editor() {
             <label>
               Краткое описание
               <textarea
+                ref={taglineRef}
+                className="auto-grow-textarea"
                 required
                 minLength={10}
                 maxLength={300}
-                rows={2}
                 value={form.tagline}
-                onChange={(e) => change("tagline", e.target.value)}
+                onChange={(e) => {
+                  change("tagline", e.target.value);
+                  resizeTagline();
+                }}
                 placeholder="Суть проекта в одном-двух предложениях"
               />
               <small className="char-count">{form.tagline.length}/300</small>
@@ -510,12 +527,15 @@ export function Editor() {
                 Цена, ₽
                 <input
                   required
-                  type="number"
-                  min={1}
-                  max={100000000}
-                  value={form.price || ""}
-                  onChange={(e) => change("price", Number(e.target.value))}
-                  placeholder="89 000"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9.]*"
+                  value={formatPriceInput(form.price)}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, "");
+                    change("price", digits ? Number(digits) : 0);
+                  }}
+                  placeholder="89.000"
                 />
               </label>
               <label>

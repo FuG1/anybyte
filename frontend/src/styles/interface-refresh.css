@@ -331,6 +331,30 @@ small {
   font-size: 11px;
 }
 
+.card-source {
+  min-height: 28px;
+  margin: 0 0 14px;
+  color: #7484a0;
+  font-size: 12px;
+}
+
+.card-source > span,
+.card-source > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-source > a {
+  color: #4967b5;
+}
+
+.card-source > a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .catalog-page .breadcrumbs,
 .catalog-page .catalog-counter,
 .catalog-page .catalog-search > input,
@@ -349,6 +373,15 @@ small {
 .catalog-page .active-filters > button,
 .catalog-page .pagination {
   font-size: 13px;
+}
+
+.catalog-page .sort-control {
+  font-size: 13px;
+}
+
+.catalog-page .sort-select-trigger,
+.catalog-page .sort-options > button {
+  font-size: 14px;
 }
 
 .catalog-page .empty p,
@@ -390,4 +423,213 @@ small {
 .profile-page .demo-source > button,
 .profile-page .file-drop span {
   font-size: 12px;
+}
+
+/* Project pages use the same readable scale in every tab and in the purchase card. */
+.detail-tabs > button {
+  font-size: 15px;
+}
+
+.detail-section > p,
+.detail-section .prose,
+.detail-section li {
+  font-size: 20px;
+  line-height: 1.75;
+}
+
+.detail-section h3 {
+  font-size: 18px;
+}
+
+.detail-facts small,
+.detail-facts b {
+  font-size: 13px;
+}
+
+.screenshot-strip > a {
+  font-size: 12px;
+}
+
+.purchase-card .section-kicker,
+.purchase-card .price-note,
+.purchase-card > .button,
+.purchase-card .purchase-includes,
+.purchase-card .seller-profile strong,
+.purchase-card .seller-profile small,
+.purchase-card .seller-bio,
+.purchase-card .seller-github,
+.purchase-card .private-note strong,
+.purchase-card .private-note p,
+.purchase-card .report-button {
+  font-size: 13px;
+}
+
+.purchase-card .price-note,
+.purchase-card .purchase-includes,
+.purchase-card .seller-bio,
+.purchase-card .private-note p {
+  line-height: 1.7;
+}
+
+.purchase-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.favorite-price-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid #dfe5f0;
+  border-radius: 9px;
+  color: #8290a8;
+  background: #fff;
+}
+
+.favorite-price-button:hover,
+.favorite-price-button.favorite-active {
+  color: var(--blue);
+  border-color: #b9c9f5;
+  background: #f3f6ff;
+}
+
+.catalog-results-transition {
+  animation: catalog-results-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+.home-search-page {
+  will-change: transform, opacity;
+}
+
+.home-search-page.is-searching {
+  animation: home-search-exit 0.42s cubic-bezier(0.65, 0, 0.35, 1) both;
+  pointer-events: none;
+}
+
+.home-search-page.is-searching .discovery-bar .button {
+  background: #2246dd;
+}
+
+.catalog-page-enter {
+  animation: catalog-page-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes home-search-exit {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-8%);
+  }
+}
+
+@keyframes catalog-page-enter {
+  from {
+    opacity: 0;
+    transform: translateX(8%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes catalog-results-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-search-page.is-searching,
+  .catalog-page-enter,
+  .catalog-results-transition {
+    animation: none;
+  }
+}
+
+/* Keep every dashboard tab panel aligned, including empty and purchases states. */
+.dashboard-page .workspace-panel > .panel-heading {
+  min-height: 76px;
+  padding: 23px 26px;
+  display: flex;
+  align-items: center;
+}
+
+.dashboard-page .workspace-panel > .panel-heading > h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.dashboard-page .workspace-panel > .panel-heading > .hint,
+.dashboard-page .workspace-panel > .panel-heading > .text-link {
+  font-size: 13px;
+}
+
+/* Hover may change color or shadow, but interactive elements stay in place. */
+.button:hover:not(:disabled),
+.project-card:hover {
+  transform: none !important;
+}
+
+.button {
+  transition:
+    background 0.18s,
+    box-shadow 0.18s;
+}
+
+.project-card {
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+
+textarea {
+  field-sizing: content;
+  overflow: hidden;
+  resize: none;
+}
+
+.auto-grow-textarea {
+  min-height: 80px;
+}
+
+.contact-input-wrap {
+  position: relative;
+}
+
+.contact-input-wrap input {
+  padding-left: 58px;
+}
+
+.contact-network-hint {
+  position: absolute;
+  top: 50%;
+  left: 24px;
+  z-index: 1;
+  color: #7888a5;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.public-profile-meta > .public-contact {
+  gap: 0;
+}
+
+.toast.toast-error > svg {
+  color: #ef4444;
 }

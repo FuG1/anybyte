@@ -8,6 +8,8 @@ import { Avatar } from "../../shared/ui/Avatar";
 import { Empty, ErrorBox, Loading } from "../../shared/ui/Feedback";
 import { ProjectCard } from "../projects/components/ProjectCard";
 import type { Project } from "../projects/types";
+import { detectContactNetwork, parseContacts } from "./contacts";
+import { ContactIcon } from "./ContactIcon";
 import type { User } from "./types";
 
 export function PublicProfile() {
@@ -40,12 +42,22 @@ export function PublicProfile() {
               <p>{user.bio}</p>
               <div className="public-profile-meta">
                 {user.githubLogin && (
-                  <span>
+                  <span className="public-contact">
                     <Github size={16} />
                     {user.githubLogin}
                   </span>
                 )}
-                {user.contacts && <span>{user.contacts}</span>}
+                {user.contacts &&
+                  (() => {
+                    const contact = parseContacts(user.contacts);
+                    const network = detectContactNetwork(contact.value);
+                    return (
+                      <span>
+                        <ContactIcon network={network} />
+                        {contact.value}
+                      </span>
+                    );
+                  })()}
                 <span>На платформе с {date(user.createdAt)}</span>
               </div>
             </div>

@@ -631,6 +631,17 @@
     font-size: 9px;
     margin-right: auto;
   }
+  .sort-control {
+    gap: 0;
+  }
+  .sort-control > span {
+    display: none;
+  }
+  .sort-select-trigger {
+    min-width: 154px;
+    height: 38px;
+    font-size: 11px;
+  }
   .results-toolbar > select {
     font-size: 9px;
     min-width: 140px;

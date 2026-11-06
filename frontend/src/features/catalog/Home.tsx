@@ -1,10 +1,10 @@
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Search,
-  SlidersHorizontal,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "../../app/AppContext";
 import { api } from "../../shared/api/client";
@@ -17,7 +17,9 @@ import type { Result } from "./types";
 export function Home() {
   const { favorites, toggleFavorite, version } = useApp();
   const [featured, setFeatured] = useState<Project[]>([]),
-    [search, setSearch] = useState("");
+    [search, setSearch] = useState(""),
+    [searchTransition, setSearchTransition] = useState(false);
+  const searchTimer = useRef<number | undefined>(undefined);
   const nav = useNavigate();
   useEffect(() => {
     const controller = new AbortController();
@@ -30,11 +32,26 @@ export function Home() {
   }, [version]);
   const searchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    nav("/catalog?q=" + encodeURIComponent(search));
+    if (searchTransition) return;
+    setSearchTransition(true);
+    searchTimer.current = window.setTimeout(() => {
+      nav("/catalog?q=" + encodeURIComponent(search));
+    }, 420);
   };
+  useEffect(
+    () => () => {
+      if (searchTimer.current) window.clearTimeout(searchTimer.current);
+    },
+    [],
+  );
   return (
     <>
-      <div className="container">
+      <div
+        className={
+          "container home-search-page " +
+          (searchTransition ? "is-searching" : "")
+        }
+      >
         <section className="hero">
           <div className="hero-copy">
             <span className="eyebrow">
@@ -74,17 +91,18 @@ export function Home() {
               onChange={(e) => setSearch(e.target.value)}
             />
             <Button type="submit">
-              Найти проект <ArrowRight size={16} />
+              {searchTransition ? (
+                <>
+                  <ArrowLeft size={16} />
+                  Открываем результаты
+                </>
+              ) : (
+                <>
+                  Найти проект <ArrowRight size={16} />
+                </>
+              )}
             </Button>
           </form>
-          <Link
-            to="/catalog"
-            className="filters-link"
-            aria-label="Фильтры"
-            title="Фильтры"
-          >
-            <SlidersHorizontal size={18} />
-          </Link>
         </div>
         {featured.length > 0 && (
           <section className="section featured-section">

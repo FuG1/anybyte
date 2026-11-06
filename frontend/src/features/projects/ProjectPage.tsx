@@ -89,31 +89,18 @@ export function ProjectPage() {
       </div>
       <div className="detail-heading">
         <div>
+          <h1>
+            {p.title}
+            <span className="blue-dot">.</span>
+          </h1>
           <div className="detail-badges">
             <span className="tag">{p.category}</span>
             <span className="tag">{p.stage}</span>
             <ProjectSourceTag source={p.source} />
             <Status status={p.status} />
           </div>
-          <h1>
-            {p.title}
-            <span className="blue-dot">.</span>
-          </h1>
           <p>{p.tagline}</p>
         </div>
-        <button
-          className={
-            "button secondary favorite-detail " +
-            (favorites.includes(p.id) ? "favorite-active" : "")
-          }
-          onClick={() => toggleFavorite(p)}
-        >
-          <Heart
-            size={18}
-            fill={favorites.includes(p.id) ? "currentColor" : "none"}
-          />
-          {favorites.includes(p.id) ? "В избранном" : "В избранное"}
-        </button>
       </div>
       <div className="detail-layout">
         <div className="detail-main">
@@ -322,7 +309,32 @@ export function ProjectPage() {
         <aside className="purchase-sidebar">
           <div className="purchase-card">
             <span className="section-kicker">ЦЕНА ПРОДАВЦА</span>
-            <div className="purchase-price">{money(p.price)}</div>
+            <div className="purchase-price-row">
+              <div className="purchase-price">{money(p.price)}</div>
+              <button
+                className={
+                  "favorite-price-button " +
+                  (favorites.includes(p.id) ? "favorite-active" : "")
+                }
+                onClick={() => toggleFavorite(p)}
+                aria-label={
+                  favorites.includes(p.id)
+                    ? "Убрать из избранного"
+                    : "Добавить в избранное"
+                }
+                aria-pressed={favorites.includes(p.id)}
+                title={
+                  favorites.includes(p.id)
+                    ? "Убрать из избранного"
+                    : "Добавить в избранное"
+                }
+              >
+                <Heart
+                  size={21}
+                  fill={favorites.includes(p.id) ? "currentColor" : "none"}
+                />
+              </button>
+            </div>
             <p className="price-note">
               Хорошая основа для вашего следующего шага.
             </p>

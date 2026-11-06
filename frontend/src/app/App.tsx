@@ -324,8 +324,15 @@ export default function App() {
         />
       )}
       {toastText && (
-        <div className="toast" role="status">
-          <CheckCircle2 size={18} />
+        <div
+          className={`toast${toastText === "Отправка сообщений недоступна" ? " toast-error" : ""}`}
+          role="status"
+        >
+          {toastText === "Отправка сообщений недоступна" ? (
+            <X size={18} />
+          ) : (
+            <CheckCircle2 size={18} />
+          )}
           {toastText}
           <button onClick={() => setToastText("")} aria-label="Закрыть">
             <X size={15} />

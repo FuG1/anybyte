@@ -244,7 +244,6 @@ export function AdminPage() {
           </h1>
           <p>Прозрачная модерация, безопасное сообщество.</p>
         </div>
-        <span className="tag">{adminRoleLabels[session.user?.role || ""]}</span>
       </div>
       {error && <ErrorBox>{error}</ErrorBox>}
       <div className="admin-stats">

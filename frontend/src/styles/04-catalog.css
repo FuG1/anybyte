@@ -114,11 +114,52 @@
 }
 .filter-group {
   border-bottom: 1px solid #eef0f5;
-  padding: 21px 0;
+  padding: 0;
 }
 .filter-group:last-of-type {
   border-bottom: 0;
-  padding-bottom: 0;
+}
+.filter-group-heading {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+  color: #64728d;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+}
+.filter-group-heading:hover {
+  color: var(--blue);
+}
+.filter-group-heading > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.filter-group-heading > svg {
+  color: #9aa8c0;
+  transition: transform 0.2s ease;
+}
+.filter-group.is-expanded .filter-group-heading > svg {
+  transform: rotate(180deg);
+}
+.filter-group-content {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-height 0.25s ease,
+    opacity 0.2s ease,
+    padding-bottom 0.25s ease;
+}
+.filter-group.is-expanded .filter-group-content {
+  max-height: 620px;
+  padding-bottom: 18px;
+  opacity: 1;
 }
 .filter-group h4 {
   display: flex;
@@ -218,6 +259,76 @@
   border: 1px solid #e3e8f1;
   background: #fff;
   color: #76849d;
+}
+.sort-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #8795ad;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.sort-control > div {
+  position: relative;
+}
+.sort-menu {
+  position: relative;
+}
+.sort-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 205px;
+  height: 42px;
+  padding: 0 36px 0 13px;
+  border: 1px solid #dfe5f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #657693;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.sort-select-trigger:focus-visible {
+  border-color: var(--blue);
+  outline: 3px solid #8ba4ff;
+}
+.sort-select-trigger > svg {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+  color: #8290a8;
+}
+.sort-control.is-open .sort-select-trigger > svg {
+  transform: rotate(180deg);
+}
+.sort-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 100%;
+  padding: 6px;
+  border: 1px solid #dfe5f0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 14px 30px #18284a1a;
+}
+.sort-options > button {
+  display: block;
+  width: 100%;
+  padding: 10px 11px;
+  border-radius: 7px;
+  color: #71819e;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+.sort-options > button:hover,
+.sort-options > button.selected {
+  background: #eef3ff;
+  color: var(--blue);
 }
 .active-filters {
   display: flex;

@@ -152,8 +152,10 @@ export function Dashboard() {
       {!data ? (
         <Loading />
       ) : tab === "purchases" ? (
-        <section className="workspace-panel">
-          <h2>Приобретённые проекты</h2>
+        <div className="workspace-panel">
+          <div className="panel-heading">
+            <h2>Приобретённые проекты</h2>
+          </div>
           {data.purchases.length ? data.purchases.map(p => (
             <div key={p.id} className="wallet-row">
               <Link className="text-link" to={"/wallet/deals/" + p.id}>{p.projectTitle}</Link>
@@ -161,7 +163,7 @@ export function Dashboard() {
               {p.archiveAvailable && <a className="button small secondary" href={"/api/projects/" + p.projectId + "/archive"}>Скачать ZIP</a>}
             </div>
           )) : <Empty title="Покупок пока нет" description="Здесь появятся ваши покупки после резервирования средств." />}
-        </section>
+        </div>
       ) : tab === "projects" ? (
         <div className="workspace-panel">
           {data.projects.length ? (
@@ -227,7 +229,7 @@ export function Dashboard() {
                           aria-label={"Скрыть " + p.title}
                           onClick={() => void state(p, "hide")}
                         >
-                          <EyeOff size={17} />
+                          <Eye size={17} />
                         </button>
                       )}
                       {p.status === "hidden" && (
@@ -237,7 +239,7 @@ export function Dashboard() {
                           aria-label={"Вернуть " + p.title}
                           onClick={() => void state(p, "resume")}
                         >
-                          <Eye size={17} />
+                          <EyeOff size={17} />
                         </button>
                       )}
                       {["selling", "hidden"].includes(p.status) && (
@@ -273,7 +275,7 @@ export function Dashboard() {
             <span className="hint">Полные отчёты доступны только вам</span>
           </div>
           {data.audits.length ? (
-            <div className="audit-history">
+             <div className="audit-history">
               {data.audits.map((a) => (
                 <div key={a.id}>
                   <span className={"audit-run-icon " + a.status}>

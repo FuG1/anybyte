@@ -32,6 +32,8 @@ export function Header() {
     }>({ unread: 0, notifications: [] });
   const notificationsRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
+  const notificationSoundRef = useRef<HTMLAudioElement | null>(null);
+  const knownNotificationIds = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!notifications && !dropdown) return;
     const closeOutside = (event: PointerEvent) => {
@@ -64,12 +66,50 @@ export function Header() {
   useEffect(() => {
     if (!session.user) {
       setActivity({ unread: 0, notifications: [] });
+      knownNotificationIds.current = null;
       return;
     }
     api("/activity")
-      .then(setActivity)
+      .then((next: { unread: number; notifications: Notification[] }) => {
+        const nextIds = new Set(next.notifications.map((n) => n.id));
+        const hasNewNotification =
+          knownNotificationIds.current &&
+          next.notifications.some(
+            (notification) =>
+              !knownNotificationIds.current?.has(notification.id),
+          );
+        if (hasNewNotification && navigator.userActivation?.hasBeenActive) {
+          const sound = notificationSoundRef.current;
+          if (sound) {
+            sound.currentTime = 0;
+            void sound.play().catch((error: unknown) => {
+              if (
+                !(error instanceof DOMException) ||
+                error.name !== "NotAllowedError"
+              ) {
+                console.error("Не удалось воспроизвести звук уведомления", error);
+              }
+            });
+          }
+        }
+        knownNotificationIds.current = nextIds;
+        setActivity(next);
+      })
       .catch(() => {});
   }, [session.user?.id, version]);
+  useEffect(() => {
+    const sound = new Audio(
+      new URL("../../../universfield-new-notification-047-494238.mp3", import.meta.url)
+        .href,
+    );
+    sound.preload = "auto";
+    sound.volume = 0.35;
+    notificationSoundRef.current = sound;
+    return () => {
+      sound.pause();
+      notificationSoundRef.current = null;
+    };
+  }, []);
   const logout = async () => {
     try {
       await post("/auth/logout");

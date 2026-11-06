@@ -1,4 +1,4 @@
-import { GitBranch, Heart, Sparkles } from "lucide-react";
+import { Archive, ExternalLink, GitBranch, Github, Heart, Sparkles } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { date, money } from "../../../shared/lib/format";
@@ -6,6 +6,7 @@ import type { Project } from "../types";
 import { LanguageBar } from "./LanguageBar";
 import { ProductArt } from "./ProductArt";
 import { ProjectSourceTag } from "./ProjectSourceTag";
+import { githubRepositoryUrl } from "../../github/github";
 
 export function ProjectCard({
   project: p,
@@ -61,6 +62,30 @@ export function ProjectCard({
           <Link to={projectPath}>{p.title}</Link>
         </div>
         <p className="card-description">{p.tagline}</p>
+        <div className="card-source">
+          {p.source === "github" && p.repository ? (
+            <a
+              href={githubRepositoryUrl(p.repository)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Github size={14} />
+              <span>Исходники на GitHub</span>
+              <ExternalLink size={12} />
+            </a>
+          ) : p.source === "zip" ? (
+            <span>
+              <Archive size={14} />
+              Исходники в ZIP-архиве
+            </span>
+          ) : (
+            <span>
+              <Archive size={14} />
+              Демонстрационный проект
+            </span>
+          )}
+        </div>
         <div className="stack-tags">
           {p.stack.slice(0, 3).map((s) => (
             <span key={s}>{s}</span>

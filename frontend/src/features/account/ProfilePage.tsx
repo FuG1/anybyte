@@ -17,13 +17,20 @@ import { ErrorBox } from "../../shared/ui/Feedback";
 import { GitHubConnection } from "../github/GitHubConnection";
 import { AccountSecuritySection } from "./AccountSecuritySection";
 import { AvatarEditor } from "./AvatarEditor";
+import {
+  detectContactNetwork,
+  formatContacts,
+  parseContacts,
+} from "./contacts";
+import { ContactIcon } from "./ContactIcon";
 
 export function ProfilePage() {
   const { session, refresh, toast } = useApp();
   const u = session.user!;
+  const initialContacts = parseContacts(u.contacts);
   const [name, setName] = useState(u.name),
     [bio, setBio] = useState(u.bio),
-    [contacts, setContacts] = useState(u.contacts),
+    [contacts, setContacts] = useState(initialContacts.value),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   return (
@@ -92,7 +99,11 @@ export function ProfilePage() {
                 setBusy(true);
                 setError("");
                 try {
-                  await put("/profile", { name, bio, contacts });
+                  await put("/profile", {
+                    name,
+                    bio,
+                    contacts: formatContacts(contacts),
+                  });
                   await refresh();
                   toast("Профиль обновлён");
                 } catch (e) {
@@ -124,12 +135,17 @@ export function ProfilePage() {
               </label>
               <label>
                 Публичные контакты
-                <input
-                  maxLength={500}
-                  value={contacts}
-                  onChange={(e) => setContacts(e.target.value)}
-                  placeholder="Telegram, сайт или рабочий email"
-                />
+                <div className="contact-input-wrap">
+                  <span className="contact-network-hint">
+                    <ContactIcon network={detectContactNetwork(contacts)} />
+                  </span>
+                  <input
+                    maxLength={500}
+                    value={contacts}
+                    onChange={(e) => setContacts(e.target.value)}
+                    placeholder="Telegram, Discord, GitHub, сайт или email"
+                  />
+                </div>
               </label>
               <Button type="submit" disabled={busy}>
                 <Save size={16} />
