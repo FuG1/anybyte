@@ -129,3 +129,265 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Keep supporting copy readable across the product, not only on the landing page. */
+small {
+  font-size: 13px;
+}
+
+.button.small,
+.text-button {
+  font-size: 13px;
+}
+
+.section-heading p,
+.card-description,
+.seller-banner p,
+.page-heading p,
+.detail-heading p,
+.detail-section > p,
+.step-card p,
+.audit-explainer > p,
+.info-panel,
+.notice,
+.empty p,
+.error-box,
+.toast,
+.report-section p,
+.report-section li,
+.message-bubble > p,
+.chat-list-item p,
+.chat-list .empty p,
+.audit-report-banner p {
+  font-size: 14px;
+}
+
+.section-kicker,
+.featured-label,
+.card-meta,
+.card-audit,
+.seller-banner .eyebrow,
+.breadcrumbs,
+.catalog-counter,
+.results-toolbar > span,
+.pagination,
+.tag,
+.status,
+.detail-tabs > button,
+.purchase-card .section-kicker,
+.seller-profile strong,
+.audit-checklist > div,
+.asset-grid > div,
+.dashboard-stats > div > span,
+.workspace-tabs > button,
+.workspace-tabs > a,
+.project-table-info > div > span,
+.table-project-price,
+.audit-history p,
+.notification-list strong,
+.report-meta,
+.explainer-columns li,
+.step-number,
+.chat-heading strong,
+.chat-project strong,
+.offer-input > span,
+.offer-card > span {
+  font-size: 13px;
+}
+
+.section-heading > .text-link,
+.sort-label,
+.sort-label select,
+.catalog-search > input,
+.catalog-search > .button,
+.page-heading > .button,
+.filter-heading > h3,
+.filter-heading .text-button,
+.filter-group h4,
+.filter-group select,
+.checkbox-label,
+.results-toolbar > select,
+.active-filters > button,
+.detail-facts b,
+.purchase-card > .button,
+.seller-profile small,
+.seller-github,
+.private-note strong,
+.report-button,
+.dashboard-stats small,
+.panel-heading h2 > span,
+.panel-heading > .text-link,
+.table-actions .button,
+.audit-run-status,
+.notification-list small,
+.audit-report-banner small,
+.report-meta code,
+.chat-list-item strong,
+.chat-list-item b,
+.chat-list-item small,
+.chat-list-item > em,
+.chat-identity-details > span,
+.chat-project small,
+.chat-project > b,
+.chat-privacy,
+.message-date,
+.message-time,
+.compose-footer,
+.compose-footer > button,
+.offer-input input,
+.offer-card > button,
+.modal > .muted,
+.modal .form-stack label,
+.modal .form-stack .button,
+.auth-divider,
+.demo-auth > strong,
+.demo-auth > p,
+.demo-auth button,
+.footer-top > div:first-child p,
+.footer-links,
+.footer-links button,
+.footer-note > span,
+.footer-note > p,
+.footer-bottom {
+  font-size: 12px;
+}
+
+.card-description,
+.seller-banner p,
+.detail-section > p,
+.step-card p,
+.audit-explainer > p,
+.report-section p,
+.report-section li,
+.message-bubble > p {
+  line-height: 1.7;
+}
+
+.stack-tags > span,
+.language-legend > span,
+.card-audit > span:last-child,
+.price-note,
+.purchase-includes,
+.seller-bio,
+.private-note p,
+.detail-facts small,
+.score-bubble small,
+.audit-checklist > div > span,
+.review-reason,
+.table-project-price > small,
+.notification-list small,
+.chat-list-item p,
+.chat-project small,
+.chat-privacy,
+.message-time,
+.compose-footer,
+.price-presets button,
+.price-inputs > input,
+.price-inputs > span,
+.filter-group .hint,
+.char-count,
+.optional,
+.file-drop span,
+.connected-source div > span,
+.connected-source > .text-link,
+.demo-source > span,
+.demo-source > button,
+.form-section-heading p {
+  font-size: 11px;
+}
+
+.file-drop strong,
+.connected-source,
+.connected-source strong,
+.demo-source,
+.form-section label,
+.segmented > button,
+.input-with-button .button,
+.input-with-button input,
+.form-section-heading > span {
+  font-size: 13px;
+}
+
+/* The catalog, project cards, and profile pages need a larger reading size. */
+.project-card .card-meta,
+.project-card .card-audit,
+.project-card .card-audit > span:first-child > span,
+.project-card .card-audit > span:last-child {
+  font-size: 12px;
+}
+
+.project-card .card-description {
+  font-size: 14px;
+  line-height: 1.65;
+  height: 46px;
+}
+
+.project-card .stack-tags > span,
+.project-card .language-legend > span {
+  font-size: 12px;
+}
+
+.project-card .featured-label {
+  font-size: 11px;
+}
+
+.catalog-page .breadcrumbs,
+.catalog-page .catalog-counter,
+.catalog-page .catalog-search > input,
+.catalog-page .catalog-search > .button,
+.catalog-page .filter-heading > h3,
+.catalog-page .filter-heading .text-button,
+.catalog-page .filter-group h4,
+.catalog-page .filter-group select,
+.catalog-page .checkbox-label,
+.catalog-page .filter-group .hint,
+.catalog-page .price-inputs > input,
+.catalog-page .price-inputs > span,
+.catalog-page .price-presets button,
+.catalog-page .results-toolbar > span,
+.catalog-page .results-toolbar > select,
+.catalog-page .active-filters > button,
+.catalog-page .pagination {
+  font-size: 13px;
+}
+
+.catalog-page .empty p,
+.catalog-page .loading,
+.catalog-page .error-box {
+  font-size: 14px;
+}
+
+.profile-page .form-section label,
+.profile-page .form-section-heading p,
+.profile-page .form-section-heading > span,
+.profile-page .profile-summary > p,
+.profile-page .profile-summary > .text-link,
+.profile-page .profile-quick-links > a,
+.profile-page .github-section-heading p,
+.profile-page .github-section > .button,
+.profile-page .editor-guide a,
+.profile-page .editor-guide a > span,
+.profile-page .editor-tip p,
+.public-profile .public-profile-heading p,
+.public-profile .public-profile-meta {
+  font-size: 14px;
+}
+
+.profile-page .form-section-heading h2 {
+  font-size: 20px;
+}
+
+.profile-page .form-section input,
+.profile-page .form-section textarea,
+.profile-page .form-section select {
+  font-size: 15px;
+}
+
+.profile-page .optional,
+.profile-page .char-count,
+.profile-page .connected-source div > span,
+.profile-page .demo-source > span,
+.profile-page .demo-source > button,
+.profile-page .file-drop span {
+  font-size: 12px;
+}

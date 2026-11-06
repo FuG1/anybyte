@@ -60,7 +60,7 @@ a:focus-visible {
 input:focus,
 textarea:focus,
 select:focus {
-  outline: 2px solid #315bff40;
+  outline: 0;
   border-color: var(--blue);
 }
 h1,
@@ -144,6 +144,19 @@ label > textarea,
 label > select {
   margin-top: 8px;
   display: block;
+}
+label:has(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  pointer-events: none;
+}
+label:has(input:not([type="checkbox"]):not([type="radio"]), textarea, select)
+  input,
+label:has(input:not([type="checkbox"]):not([type="radio"]), textarea, select)
+  textarea,
+label:has(input:not([type="checkbox"]):not([type="radio"]), textarea, select)
+  select,
+label:has(input:not([type="checkbox"]):not([type="radio"]), textarea, select)
+  button {
+  pointer-events: auto;
 }
 small {
   font-size: 11px;

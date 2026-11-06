@@ -1,11 +1,6 @@
-import {
-  ArrowRight,
-  ArrowUpRight,
-  GitBranch,
-  Heart,
-  Sparkles,
-} from "lucide-react";
-import { Link } from "react-router-dom";
+import { GitBranch, Heart, Sparkles } from "lucide-react";
+import type { KeyboardEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { date, money } from "../../../shared/lib/format";
 import type { Project } from "../types";
 import { LanguageBar } from "./LanguageBar";
@@ -20,10 +15,30 @@ export function ProjectCard({
   favorite: boolean;
   onFavorite: (p: Project) => void;
 }) {
+  const navigate = useNavigate();
+  const projectPath = "/projects/" + p.id;
+  const openProject = () => navigate(projectPath);
+  const handleCardKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openProject();
+    }
+  };
+
   return (
-    <article className="project-card">
+    <article
+      className="project-card"
+      tabIndex={0}
+      role="link"
+      aria-label={"Открыть проект " + p.title}
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest("a, button")) return;
+        openProject();
+      }}
+      onKeyDown={handleCardKeyDown}
+    >
       <div className="card-art">
-        <Link to={"/projects/" + p.id} tabIndex={-1} aria-hidden="true">
+        <Link to={projectPath} tabIndex={-1} aria-hidden="true">
           <ProductArt kind={p.cover} title={p.title} />
         </Link>
         <button
@@ -41,8 +56,7 @@ export function ProjectCard({
           <span className="stage-dot">{p.stage}</span>
         </div>
         <div className="card-title">
-          <Link to={"/projects/" + p.id}>{p.title}</Link>
-          <ArrowUpRight size={19} />
+          <Link to={projectPath}>{p.title}</Link>
         </div>
         <p className="card-description">{p.tagline}</p>
         <div className="stack-tags">
@@ -74,9 +88,6 @@ export function ProjectCard({
         </div>
         <div className="card-footer">
           <strong>{money(p.price)}</strong>
-          <Link to={"/projects/" + p.id} aria-label={"Подробнее о " + p.title}>
-            <ArrowRight size={18} />
-          </Link>
         </div>
       </div>
     </article>
