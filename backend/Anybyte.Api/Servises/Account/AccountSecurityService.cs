@@ -19,7 +19,7 @@ using Microsoft.Extensions.Options;
 
 namespace Anybyte.Servises;
 
-public sealed class AccountSecurityService(
+public sealed partial class AccountSecurityService(
     AppDb db, IAccessService access, ISessionService session, IUserBanService bans,
     IEmailSender sender, IDatabaseLock writeLock, IDataProtectionProvider protection,
     IOptions<EmailOptions> options, IHttpContextAccessor accessor, IWebHostEnvironment environment,
@@ -51,12 +51,14 @@ public sealed class AccountSecurityService(
         flow.Purpose == "enrol" ? null : flow.Email[..1] + "***@" + flow.Email.Split('@')[1],
         DateTime.SpecifyKind(flow.ExpiresAt, DateTimeKind.Utc), flow.Purpose == "enrol", options.Value.From);
 
-    private async Task<(EmailChallenge Flow, User User, string Nonce)> CurrentAsync()
+    private async Task<(EmailChallenge Flow, User User, string Nonce)> CurrentAsync(string? recoveryStage = null)
     {
-        var parts = Context.Request.Cookies[CookieName]?.Split('.');
+        var parts = Context.Request.Cookies[recoveryStage == null ? CookieName : RecoveryCookie]?.Split('.');
         if (parts?.Length != 2 || !Guid.TryParseExact(parts[0], "N", out var id) || parts[1].Length != 43)
             throw new ApiException(400, "Сессия подтверждения истекла. Начните заново.");
         var flow = await db.EmailChallenges.FindAsync(id);
+        if (recoveryStage != null ? flow?.Purpose != recoveryStage : flow?.Purpose is RecoveryCode or RecoveryVerified)
+            throw new ApiException(400, "Начните подтверждение заново.");
         if (flow == null || flow.UsedAt != null || flow.ExpiresAt <= Now || flow.Attempts >= 5 || !Equal(flow.BrowserHash, Hash(parts[1])))
             throw new ApiException(400, "Код истёк, уже использован или исчерпаны попытки. Начните заново.");
         var user = await db.Users.FindAsync(flow.UserId) ?? throw new ApiException(400, "Сессия подтверждения недействительна.");
@@ -160,12 +162,18 @@ public sealed class AccountSecurityService(
         await using (var transaction = await writeLock.AcquireAsync("email-issue", "quota", Context.RequestAborted))
         {
             await writeLock.LockAsync("email-confirm", user.Id.ToString(), Context.RequestAborted);
-            if (!transition && await db.EmailChallenges.AnyAsync(x => x.UserId == user.Id && x.CreatedAt > now.AddSeconds(-60)))
+            var accountFlows = db.EmailChallenges.Where(x => x.UserId == user.Id);
+            accountFlows = purpose == RecoveryCode ? accountFlows.Where(x => x.Purpose == RecoveryCode || x.Purpose == RecoveryVerified)
+                : accountFlows.Where(x => x.Purpose != RecoveryCode && x.Purpose != RecoveryVerified);
+            if (!transition && await accountFlows.AnyAsync(x => x.CreatedAt > now.AddSeconds(-60)))
                 throw new ApiException(429, "Новый код можно запросить через минуту.");
-            if (await db.EmailChallenges.CountAsync(x => x.UserId == user.Id && x.CreatedAt > now.AddHours(-1)) >= 10 ||
+            if (await accountFlows.CountAsync(x => x.CreatedAt > now.AddHours(-1)) >= 10 ||
                 await db.EmailChallenges.CountAsync(x => x.Purpose != "enrol" && x.CreatedAt > now.AddMinutes(-5)) >= 30)
                 throw new ApiException(429, "Лимит писем исчерпан. Повторите позже.");
-            await db.EmailChallenges.Where(x => x.UserId == user.Id && x.UsedAt == null).ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, now));
+            var previous = db.EmailChallenges.Where(x => x.UserId == user.Id && x.UsedAt == null);
+            previous = purpose == RecoveryCode ? previous.Where(x => x.Purpose == RecoveryCode)
+                : previous.Where(x => x.Purpose != RecoveryCode && x.Purpose != RecoveryVerified);
+            await previous.ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, now));
             db.EmailChallenges.Add(flow);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -182,7 +190,7 @@ public sealed class AccountSecurityService(
             await db.EmailChallenges.Where(x => x.Id == flow.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.UsedAt, Now));
             throw;
         }
-        Context.Response.Cookies.Append(CookieName, $"{flow.Id:N}.{nonce}", Cookie);
+        Context.Response.Cookies.Append(purpose == RecoveryCode ? RecoveryCookie : CookieName, $"{flow.Id:N}.{nonce}", Cookie);
         return Response(flow);
     }
 
