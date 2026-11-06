@@ -11,6 +11,7 @@ export const categories = [
 export const stages = ["Идея", "Прототип", "MVP", "Готовый продукт"];
 
 export const statusLabels: Record<string, string> = {
+  reserved: "Зарезервирован",
   selling: "В продаже",
   hidden: "Скрыт",
   sold: "Продан",

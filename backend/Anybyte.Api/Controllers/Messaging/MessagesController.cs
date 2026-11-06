@@ -29,4 +29,10 @@ public sealed class MessagesController(IMessagesService service) : ControllerBas
         await service.AcceptOfferAsync(id);
         return Ok();
     }
+
+    [Authorize, HttpPost("messages/{id:guid}/withdraw")]
+    public async Task<IActionResult> Withdraw(Guid id) { await service.CloseOfferAsync(id, true); return Ok(); }
+
+    [Authorize, HttpPost("messages/{id:guid}/decline")]
+    public async Task<IActionResult> Decline(Guid id) { await service.CloseOfferAsync(id, false); return Ok(); }
 }

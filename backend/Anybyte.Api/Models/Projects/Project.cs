@@ -9,6 +9,15 @@ namespace Anybyte.Models;
 [Index(nameof(SellerId))]
 public class Project
 {
+    public bool InstantArchiveDelivery { get; set; }
+    public bool AllowSourceTransfer { get; set; }
+    public Guid? DeletionRequestedBy { get; set; }
+    public string? DeletionReason { get; set; }
+    [NotMapped]
+    public bool CanDeleteDraft => !WasPublished && Status == "draft";
+    public bool WasPublished { get; set; }
+    public bool Reserved { get; set; }
+    public bool TestCheckoutEnabled { get; set; }
     public bool ModerationHidden { get; set; }
     [ConcurrencyCheck]
     public Guid Version { get; set; } = Guid.NewGuid();
@@ -158,5 +167,5 @@ public class Project
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     [NotMapped]
-    public string Status => Deleted || ModerationHidden ? "hidden" : Sold ? "sold" : Withdrawn ? "hidden" : Review == "approved" ? "selling" : Review;
+    public string Status => Deleted || ModerationHidden ? "hidden" : Sold ? "sold" : Reserved ? "reserved" : Withdrawn ? "hidden" : Review == "approved" ? "selling" : Review;
 }

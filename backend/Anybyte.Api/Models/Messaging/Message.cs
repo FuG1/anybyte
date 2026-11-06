@@ -25,6 +25,8 @@ public class Message
     [Column("Text")]
     public string Text { get; set; } = "";
 
+    public bool ModerationHidden { get; set; }
+
     [Column("Offer")]
     [Precision(14, 2)]
     public decimal? Offer { get; set; }
@@ -32,6 +34,8 @@ public class Message
     [Required]
     [Column("Accepted")]
     public bool Accepted { get; set; }
+    [MaxLength(20)]
+    public string? OfferClosed { get; set; }
 
     [Required]
     [Column("CreatedAt")]

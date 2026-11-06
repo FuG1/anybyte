@@ -34,8 +34,8 @@ public sealed class ProjectAssetService(AppDb db) : IProjectAssetService
     public async Task EnsureSourceEditableAsync(Project project)
     {
         project.UpdatedAt = DateTime.UtcNow;
-        if (project.Sold)
-            throw new ApiException(409, "У проданного проекта нельзя менять исходники");
+        if (project.Sold || project.Reserved)
+            throw new ApiException(409, "У проданного или зарезервированного проекта нельзя менять исходники");
         if (await db.Audits.AnyAsync(x => x.ProjectId == project.Id && (x.Status == "queued" || x.Status == "running")))
             throw new ApiException(409, "Дождитесь завершения аудита перед заменой исходников");
     }

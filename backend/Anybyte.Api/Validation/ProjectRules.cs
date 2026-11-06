@@ -27,6 +27,9 @@ public static class ProjectRules
         project.License = request.License;
         project.Dependencies = request.Dependencies;
         project.RightsConfirmed = request.RightsConfirmed;
+        project.TestCheckoutEnabled = request.TestCheckoutEnabled;
+        project.InstantArchiveDelivery = project.Source == "zip" && request.TestCheckoutEnabled && request.AllowSourceTransfer && request.InstantArchiveDelivery;
+        project.AllowSourceTransfer = request.AllowSourceTransfer && request.TestCheckoutEnabled && project.Source is "zip" or "github";
         project.Cover = request.Cover;
         project.ScreenshotsJson = DataJson.Encode(request.Screenshots);
         project.DemoUrl = request.DemoUrl;

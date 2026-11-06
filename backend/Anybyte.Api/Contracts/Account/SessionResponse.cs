@@ -5,4 +5,5 @@ public record SessionResponse(
     bool Demo,
     bool GithubConfigured,
     bool AiConfigured,
-    bool EmailSecurityEnabled = false);
+    bool EmailSecurityEnabled = false,
+    bool WalletEnabled = false);

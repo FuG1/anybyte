@@ -1,6 +1,12 @@
 namespace Anybyte.Contracts;
 public sealed class ProjectResponse
 {
+    public bool InstantArchiveDelivery { get; init; }
+    public bool AllowSourceTransfer { get; init; }
+    public bool DeletionPending { get; init; }
+    public string? DeletionReason { get; init; }
+    public bool CanDeleteDraft { get; init; }
+    public bool TestCheckoutEnabled { get; init; }
     public required Guid Id { get; init; }
     public required Guid SellerId { get; init; }
     public required string Title { get; init; }

@@ -7,6 +7,6 @@ public interface IAdminService
     Task SetUserBlockAsync(Guid id, UserBlockRequest request);
     Task ChangeUserRoleAsync(Guid id, UserRoleRequest request);
     Task ChangePlatformRoleAsync(Guid id, PlatformRoleRequest request);
-    Task ResolveReportAsync(Guid id, ReasonRequest request);
+    Task ResolveReportAsync(Guid id, ReportDecisionRequest request);
     Task CloseSupportAsync(Guid id);
 }

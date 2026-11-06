@@ -18,6 +18,7 @@
 | Enable Device Flow | Выключить |
 | Webhook → Active | Выключить |
 | Repository permissions → Contents | **Read-only** |
+| Repository permissions → Administration | **Read and write** для кнопки передачи репозитория из сделки. Владелец установки должен одобрить новые права. |
 | Repository permissions → Metadata | **Read-only**, добавляется автоматически |
 | Account / Organization permissions | Дополнительные права не требуются |
 | Where can this GitHub App be installed? | Для личной проверки — Only on this account; для других продавцов — Any account |

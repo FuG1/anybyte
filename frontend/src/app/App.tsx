@@ -30,6 +30,10 @@ import { AppContext } from "./AppContext";
 import { Footer } from "./layout/Footer";
 import { Header } from "./layout/Header";
 import { CookieNotice } from "./layout/CookieNotice";
+import { WalletPage } from "../features/wallet/WalletPage";
+import { CheckoutPage } from "../features/wallet/CheckoutPage";
+import { DealPage } from "../features/wallet/DealPage";
+import { WalletAdminPage } from "../features/wallet/WalletAdminPage";
 
 const initial: Session = {
   user: null,
@@ -237,6 +241,38 @@ export default function App() {
               }
             />
             <Route path="/users/:id" element={<PublicProfile />} />
+            <Route
+              path="/wallet"
+              element={
+                <Protected>
+                  <WalletPage />
+                </Protected>
+              }
+            />
+            <Route
+              path="/wallet/checkout/:projectId"
+              element={
+                <Protected>
+                  <CheckoutPage />
+                </Protected>
+              }
+            />
+            <Route
+              path="/wallet/deals/:id"
+              element={
+                <Protected>
+                  <DealPage />
+                </Protected>
+              }
+            />
+            <Route
+              path="/wallet/admin"
+              element={
+                <Protected>
+                  <WalletAdminPage />
+                </Protected>
+              }
+            />
             <Route
               path="/messages/:id?"
               element={

@@ -14,4 +14,5 @@ public record ListingRequest(
     bool RightsConfirmed,
     [Required] string Cover,
     [Required] string[] Screenshots,
-    string? DemoUrl);
+    string? DemoUrl,
+    bool TestCheckoutEnabled = false, bool AllowSourceTransfer = false, bool InstantArchiveDelivery = false);

@@ -23,7 +23,6 @@ public sealed class AdminController(IAdminService service) : ControllerBase
     }
 
     [HttpPost("users/{id:guid}")]
-    [Authorize(Roles = "Owner,Admin")]
     public async Task<IActionResult> SetUserBlock([FromRoute] Guid id, [FromBody] UserBlockRequest request)
     {
         await service.SetUserBlockAsync(id, request);
@@ -31,7 +30,7 @@ public sealed class AdminController(IAdminService service) : ControllerBase
     }
 
     [HttpPost("reports/{id:guid}")]
-    public async Task<IActionResult> ResolveReport([FromRoute] Guid id, [FromBody] ReasonRequest request)
+    public async Task<IActionResult> ResolveReport([FromRoute] Guid id, [FromBody] ReportDecisionRequest request)
     {
         await service.ResolveReportAsync(id, request);
         return Ok();

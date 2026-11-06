@@ -21,6 +21,7 @@ export type Session = {
   user: User | null;
   csrf: string;
   demo: boolean;
+  walletEnabled?: boolean;
   githubConfigured: boolean;
   aiConfigured: boolean;
   emailSecurityEnabled?: boolean;

@@ -137,6 +137,8 @@
 }
 .card-meta {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   color: #929aad;
   font-size: 9px;

@@ -9,6 +9,11 @@ public class AppDb : DbContext
     public AppDb(DbContextOptions<AppDb> options) : base(options) { }
     protected AppDb(DbContextOptions options) : base(options) { }
     public DbSet<User> Users => Set<User>();
+    public DbSet<WalletAccount> WalletAccounts => Set<WalletAccount>();
+    public DbSet<WalletEntry> WalletEntries => Set<WalletEntry>();
+    public DbSet<WalletOperation> WalletOperations => Set<WalletOperation>();
+    public DbSet<WalletDeal> WalletDeals => Set<WalletDeal>();
+    public DbSet<WalletWithdrawal> WalletWithdrawals => Set<WalletWithdrawal>();
     public DbSet<AccountSecurity> AccountSecurity => Set<AccountSecurity>();
     public DbSet<EmailChallenge> EmailChallenges => Set<EmailChallenge>();
     public DbSet<UserBan> UserBans => Set<UserBan>();
@@ -51,6 +56,7 @@ public class AppDb : DbContext
         foreach (var entry in projects)
         {
             var project = entry.Entity;
+            project.WasPublished |= project.Review == "approved";
             project.Version = Guid.NewGuid();
             project.SearchText = (project.Title + " " + project.Tagline + " " + project.Description).ToLowerInvariant();
             SearchNormalizer.Update(project);

@@ -5,6 +5,7 @@ import { date, money } from "../../../shared/lib/format";
 import type { Project } from "../types";
 import { LanguageBar } from "./LanguageBar";
 import { ProductArt } from "./ProductArt";
+import { ProjectSourceTag } from "./ProjectSourceTag";
 
 export function ProjectCard({
   project: p,
@@ -54,6 +55,7 @@ export function ProjectCard({
         <div className="card-meta">
           <span>{p.category}</span>
           <span className="stage-dot">{p.stage}</span>
+          <ProjectSourceTag source={p.source} />
         </div>
         <div className="card-title">
           <Link to={projectPath}>{p.title}</Link>

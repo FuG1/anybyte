@@ -7,6 +7,12 @@ export type Project = {
   tagline: string;
   description: string;
   price: number;
+  deletionPending: boolean;
+  deletionReason?: string;
+  canDeleteDraft: boolean;
+  instantArchiveDelivery?: boolean;
+  allowSourceTransfer?: boolean;
+  testCheckoutEnabled?: boolean;
   category: string;
   stage: string;
   stack: string[];

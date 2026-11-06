@@ -27,7 +27,9 @@ public sealed class ConversationsService(AppDb db, IAccessService access, IHttpC
     {
         var rows = await query.Select(chat => new {
             Chat = chat,
-            Last = db.Messages.Where(m => m.ConversationId == chat.Id).OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id).Select(m => m.Text).FirstOrDefault(),
+            DealId = db.WalletDeals.Where(d => d.Status != "cancelled" && !chat.Support && d.ProjectId == chat.ProjectId && d.BuyerId == chat.BuyerId && d.SellerId == chat.SellerId)
+                .OrderByDescending(d => d.CreatedAt).ThenBy(d => d.Id).Select(d => (Guid?)d.Id).FirstOrDefault(),
+            Last = db.Messages.Where(m => m.ConversationId == chat.Id).OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id).Select(m => m.ModerationHidden ? "Сообщение скрыто модератором" : m.Text).FirstOrDefault(),
             Unread = db.Messages.Count(m => m.ConversationId == chat.Id && m.SenderId != userId && m.ReadAt == null),
             Blocked = db.Blocks.Any(b => b.UserId == userId && b.BlockedId == (chat.BuyerId == userId ? chat.SellerId : chat.BuyerId))
         }).ToListAsync(ct);
@@ -36,11 +38,11 @@ public sealed class ConversationsService(AppDb db, IAccessService access, IHttpC
         var users = await db.Users.AsNoTracking().Where(x => userIds.Contains(x.Id))
             .Select(x => new PublicUserResponse(x.Id, x.Name, x.Bio, x.Contacts, x.GitHubLogin, x.CreatedAt, UserMapper.AvatarUrl(x.AvatarMediaId))).ToDictionaryAsync(x => x.Id, ct);
         var projects = await db.Projects.AsNoTracking().Where(x => projectIds.Contains(x.Id))
-            .Select(x => new ProjectPreview(x.Id, x.Title, x.Price, x.Cover)).ToDictionaryAsync(x => x.Id, ct);
+            .Select(x => new ProjectPreview(x.Id, x.Title, x.Price, x.Cover, x.TestCheckoutEnabled || x.Source == "demo")).ToDictionaryAsync(x => x.Id, ct);
         return rows.Select(x => new ConversationResponse(x.Chat.Id, x.Chat.BuyerId, x.Chat.SellerId, x.Chat.ProjectId,
             x.Chat.Support, x.Chat.Subject, x.Chat.Status, x.Chat.UpdatedAt,
             users.GetValueOrDefault(x.Chat.BuyerId == userId ? x.Chat.SellerId : x.Chat.BuyerId),
-            x.Chat.ProjectId is Guid id ? projects.GetValueOrDefault(id) : null, x.Last, x.Unread, x.Blocked)).ToArray();
+            x.Chat.ProjectId is Guid id ? projects.GetValueOrDefault(id) : null, x.Last, x.Unread, x.Blocked, x.DealId)).ToArray();
     }
 
     public async Task<ConversationCreatedResponse> CreateAsync(ConversationRequest request)

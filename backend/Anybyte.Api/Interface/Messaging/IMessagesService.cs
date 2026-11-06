@@ -5,4 +5,5 @@ public interface IMessagesService
     Task<IReadOnlyList<MessageResponse>> GetHistoryAsync(Guid id);
     Task<MessageResponse> SendAsync(Guid id, TextRequest request);
     Task AcceptOfferAsync(Guid id);
+    Task CloseOfferAsync(Guid id, bool withdraw);
 }

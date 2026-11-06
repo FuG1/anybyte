@@ -29,6 +29,10 @@ public class Report
     [Column("Status")]
     public string Status { get; set; } = "open";
 
+    public string? MessageSnapshot { get; set; }
+    public string? Decision { get; set; }
+    public Guid? DiscussionId { get; set; }
+
     [Column("Resolution")]
     public string? Resolution { get; set; }
 

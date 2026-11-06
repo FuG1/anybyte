@@ -333,10 +333,17 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("CreatedAt");
 
+                    b.Property<bool>("ModerationHidden")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal?>("Offer")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("Offer");
+
+                    b.Property<string>("OfferClosed")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<DateTime?>("ReadAt")
                         .HasColumnType("timestamp with time zone")
@@ -430,6 +437,9 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("uuid")
                         .HasColumnName("Id");
 
+                    b.Property<bool>("AllowSourceTransfer")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("ArchivePath")
                         .HasColumnType("text")
                         .HasColumnName("ArchivePath");
@@ -478,6 +488,12 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("boolean")
                         .HasColumnName("Deleted");
 
+                    b.Property<string>("DeletionReason")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("DeletionRequestedBy")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("DemoUrl")
                         .HasColumnType("text")
                         .HasColumnName("DemoUrl");
@@ -495,6 +511,9 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                     b.Property<bool>("Featured")
                         .HasColumnType("boolean")
                         .HasColumnName("Featured");
+
+                    b.Property<bool>("InstantArchiveDelivery")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("LanguagesJson")
                         .IsRequired()
@@ -521,6 +540,9 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                     b.Property<string>("Repository")
                         .HasColumnType("text")
                         .HasColumnName("Repository");
+
+                    b.Property<bool>("Reserved")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Review")
                         .IsRequired()
@@ -600,6 +622,9 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("character varying(300)")
                         .HasColumnName("Tagline");
 
+                    b.Property<bool>("TestCheckoutEnabled")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -617,6 +642,9 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                     b.Property<int>("Views")
                         .HasColumnType("integer")
                         .HasColumnName("Views");
+
+                    b.Property<bool>("WasPublished")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("Withdrawn")
                         .HasColumnType("boolean")
@@ -678,9 +706,18 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("CreatedAt");
 
+                    b.Property<string>("Decision")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("DiscussionId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("MessageId")
                         .HasColumnType("uuid")
                         .HasColumnName("MessageId");
+
+                    b.Property<string>("MessageSnapshot")
+                        .HasColumnType("text");
 
                     b.Property<Guid?>("ProjectId")
                         .HasColumnType("uuid")
@@ -813,6 +850,203 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                     b.ToTable("UserBans");
                 });
 
+            modelBuilder.Entity("Anybyte.Models.WalletAccount", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Available")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Reserved")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("WalletAccounts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WalletAccounts_Nonnegative", "\"Available\" >= 0 AND \"Reserved\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Anybyte.Models.WalletDeal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeliveryNote")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid?>("OfferId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProjectTitle")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Resolution")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("SellerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TransferMode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TransferRecipientId")
+                        .HasColumnType("text");
+
+                    b.Property<long?>("TransferRepositoryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("TransferRequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" IN ('reserved', 'delivered', 'completed')");
+
+                    b.HasIndex("BuyerId", "CreatedAt");
+
+                    b.HasIndex("SellerId", "CreatedAt");
+
+                    b.ToTable("WalletDeals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WalletDeals_Amount", "\"Amount\" > 0 AND \"BuyerId\" <> \"SellerId\"");
+
+                            t.HasCheckConstraint("CK_WalletDeals_Status", "\"Status\" IN ('reserved', 'delivered', 'completed', 'cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("Anybyte.Models.WalletEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("AvailableAfter")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("AvailableChange")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("ReservedAfter")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ReservedChange")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("WalletEntries");
+                });
+
+            modelBuilder.Entity("Anybyte.Models.WalletOperation", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<Guid?>("ResourceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "RequestId");
+
+                    b.ToTable("WalletOperations");
+                });
+
+            modelBuilder.Entity("Anybyte.Models.WalletWithdrawal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Resolution")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("WalletWithdrawals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WalletWithdrawals_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_WalletWithdrawals_Status", "\"Status\" IN ('pending', 'completed', 'rejected', 'cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("Anybyte.Models.AuditRun", b =>
                 {
                     b.HasOne("Anybyte.Models.Project", null)
@@ -900,6 +1134,63 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .WithMany()
                         .HasForeignKey("AvatarMediaId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Anybyte.Models.WalletAccount", b =>
+                {
+                    b.HasOne("Anybyte.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Anybyte.Models.WalletDeal", b =>
+                {
+                    b.HasOne("Anybyte.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("BuyerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Anybyte.Models.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Anybyte.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Anybyte.Models.WalletEntry", b =>
+                {
+                    b.HasOne("Anybyte.Models.WalletAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Anybyte.Models.WalletOperation", b =>
+                {
+                    b.HasOne("Anybyte.Models.WalletAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Anybyte.Models.WalletWithdrawal", b =>
+                {
+                    b.HasOne("Anybyte.Models.WalletAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
