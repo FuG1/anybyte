@@ -6,6 +6,7 @@ import { Button } from "../../shared/ui/Button";
 import { ErrorBox } from "../../shared/ui/Feedback";
 import { Modal } from "../../shared/ui/Modal";
 import { EmailCodeForm } from "./EmailCodeForm";
+import { PasswordRecoveryForm } from "./PasswordRecoveryForm";
 import type { EmailFlow } from "./emailTypes";
 
 export function AuthModal({
@@ -17,6 +18,7 @@ export function AuthModal({
 }) {
   const { session, refresh } = useApp();
   const [emailFlow, setEmailFlow] = useState<EmailFlow>();
+  const [recovering, setRecovering] = useState(false);
   const [tab, setTab] = useState("login"),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
@@ -59,6 +61,16 @@ export function AuthModal({
       setBusy(false);
     }
   };
+  if (recovering)
+    return (
+      <Modal title="Восстановление пароля" onClose={onClose}>
+        <PasswordRecoveryForm
+          initialEmail={email}
+          onSuccess={onSuccess}
+          onBack={() => setRecovering(false)}
+        />
+      </Modal>
+    );
   if (emailFlow)
     return (
       <Modal title="Подтверждение входа" onClose={onClose}>
@@ -136,6 +148,19 @@ export function AuthModal({
           <ArrowRight size={16} />
         </Button>
       </form>
+      {tab === "login" && (
+        <button
+          className="text-link"
+          disabled={busy}
+          onClick={() => {
+            setPassword("");
+            setError("");
+            setRecovering(true);
+          }}
+        >
+          Забыли пароль?
+        </button>
+      )}
       <div className="auth-divider">для продавцов</div>
       {session.githubConfigured ? (
         <a className="button secondary full-width" href="/api/github/start">
