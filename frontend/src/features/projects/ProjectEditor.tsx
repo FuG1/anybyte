@@ -48,6 +48,7 @@ type ListingForm = {
   license: string;
   dependencies: string;
   rightsConfirmed: boolean;
+  testCheckoutEnabled: boolean;
   cover: string;
   screenshots: string[];
   demoUrl: string;
@@ -64,6 +65,7 @@ const defaults: ListingForm = {
   license: "Передача прав по отдельному договору",
   dependencies: "Укажите сторонние сервисы и лицензии зависимостей",
   rightsConfirmed: false,
+  testCheckoutEnabled: false,
   cover: "orbit",
   screenshots: [],
   demoUrl: "",
@@ -121,6 +123,7 @@ export function Editor() {
             license: project.license,
             dependencies: project.dependencies,
             rightsConfirmed: project.rightsConfirmed,
+            testCheckoutEnabled: project.testCheckoutEnabled ?? false,
             cover: project.cover,
             screenshots: project.screenshots,
             demoUrl: project.demoUrl || "",
@@ -622,6 +625,20 @@ export function Editor() {
             </div>
           </section>
           <section className="form-section" id="assets">
+            {session.walletEnabled && (
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={form.testCheckoutEnabled}
+                  onChange={(e) =>
+                    change("testCheckoutEnabled", e.target.checked)
+                  }
+                />
+                Разрешить покупку за тестовые деньги. После подтверждения
+                получения объявление будет отмечено проданным. Реальной оплаты
+                не будет.
+              </label>
+            )}
             <div className="form-section-heading">
               <span>04</span>
               <div>

@@ -322,6 +322,7 @@ try
     await CatalogSearchChecks.RunAsync(app.Services, origin, Check);
     await ArchiveConsistencyChecks.RunAsync(Check);
     await AvatarChecks.RunAsync(app.Services, origin, Check);
+    await WalletChecks.RunAsync(app.Services, origin, builder.Configuration, Check);
     Console.WriteLine($"GitHub, HTTP cancellation, roles, code audit and email security: {passed} checks passed. GitHub, AI and email providers were simulated; no live provider claim.");
 }
 finally { await app.StopAsync(); }

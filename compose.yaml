@@ -20,6 +20,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Demo__Enabled: "false"
+      Wallet__Enabled: ${WALLET_ENABLED:-false}
       Database__Provider: Postgres
       ConnectionStrings__Default: "Host=db;Database=anybyte;Username=anybyte;Password=${POSTGRES_PASSWORD}"
       AllowedHosts: ${ALLOWED_HOSTS:-localhost;127.0.0.1}

@@ -11,7 +11,7 @@ public sealed class CatalogService(AppDb db, IAccessService access, IProjectMapp
     {
         RequestValidator.Validate(filters);
         var ct = http.HttpContext?.RequestAborted ?? default;
-        var visible = db.Projects.AsNoTracking().Where(x => x.Review == "approved" && !x.Withdrawn && !x.Deleted && !x.Sold && !x.ModerationHidden
+        var visible = db.Projects.AsNoTracking().Where(x => x.Review == "approved" && !x.Withdrawn && !x.Deleted && !x.Sold && !x.Reserved && !x.ModerationHidden
             && db.Users.Any(u => u.Id == x.SellerId && !u.Blocked && !u.RegistrationPending));
         var query = visible;
         var searching = !string.IsNullOrWhiteSpace(filters.Q);

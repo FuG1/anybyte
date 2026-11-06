@@ -10,6 +10,7 @@ import {
   Plus,
   Shield,
   UserRound,
+  Wallet,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -158,12 +159,21 @@ export function Header() {
                     aria-label="Меню аккаунта"
                     aria-expanded={dropdown}
                   >
-                    <Avatar name={session.user.name} src={session.user.avatarUrl} />
+                    <Avatar
+                      name={session.user.name}
+                      src={session.user.avatarUrl}
+                    />
                     <ChevronDown size={13} />
                   </button>
                   {dropdown && (
                     <div className="dropdown account-menu">
                       <strong>{session.user.name}</strong>
+                      {session.walletEnabled && (
+                        <Link to="/wallet">
+                          <Wallet size={16} />
+                          Кошелёк · тест
+                        </Link>
+                      )}
                       <Link to="/dashboard">
                         <LayoutDashboard size={16} />
                         Мои проекты
@@ -220,6 +230,9 @@ export function Header() {
         </div>
         {menu && (
           <nav className="mobile-nav">
+            {session.user && session.walletEnabled && (
+              <NavLink to="/wallet">Кошелёк · тест</NavLink>
+            )}
             <NavLink to="/catalog">Каталог проектов</NavLink>
             <NavLink to="/how-it-works">Как это работает</NavLink>
             <NavLink to="/favorites">Избранное</NavLink>

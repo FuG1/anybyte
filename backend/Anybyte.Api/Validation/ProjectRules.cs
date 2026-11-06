@@ -27,6 +27,7 @@ public static class ProjectRules
         project.License = request.License;
         project.Dependencies = request.Dependencies;
         project.RightsConfirmed = request.RightsConfirmed;
+        project.TestCheckoutEnabled = request.TestCheckoutEnabled;
         project.Cover = request.Cover;
         project.ScreenshotsJson = DataJson.Encode(request.Screenshots);
         project.DemoUrl = request.DemoUrl;

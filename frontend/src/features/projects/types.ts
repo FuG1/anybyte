@@ -7,6 +7,7 @@ export type Project = {
   tagline: string;
   description: string;
   price: number;
+  testCheckoutEnabled?: boolean;
   category: string;
   stage: string;
   stack: string[];

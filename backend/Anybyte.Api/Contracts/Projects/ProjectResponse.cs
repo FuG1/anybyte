@@ -1,6 +1,7 @@
 namespace Anybyte.Contracts;
 public sealed class ProjectResponse
 {
+    public bool TestCheckoutEnabled { get; init; }
     public required Guid Id { get; init; }
     public required Guid SellerId { get; init; }
     public required string Title { get; init; }
