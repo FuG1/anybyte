@@ -1,3 +1,4 @@
+export type TransferMode = "simulation" | "archive-instant" | "archive" | "github-request" | "github-manual";
 export type WalletBalance = { available: number; reserved: number };
 export type WalletDeal = {
   id: string;
@@ -7,6 +8,7 @@ export type WalletDeal = {
   projectTitle: string;
   amount: number;
   status: "reserved" | "delivered" | "completed" | "cancelled";
+  transferMode: TransferMode;
   deliveryNote: string;
   resolution: string;
   createdAt: string;
@@ -43,6 +45,7 @@ export type WalletQuote = {
   projectTitle: string;
   sellerName: string;
   amount: number;
+  transferMode: TransferMode;
   negotiated: boolean;
   available: number;
 };

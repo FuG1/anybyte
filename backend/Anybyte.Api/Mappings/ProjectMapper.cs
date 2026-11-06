@@ -11,6 +11,11 @@ public sealed class ProjectMapper : IProjectMapper
         {
             Id = project.Id,
             TestCheckoutEnabled = project.Source == "demo" || project.TestCheckoutEnabled,
+            InstantArchiveDelivery = project.InstantArchiveDelivery,
+            AllowSourceTransfer = project.AllowSourceTransfer,
+            DeletionPending = owner && project.DeletionRequestedBy.HasValue,
+            DeletionReason = owner ? project.DeletionReason : null,
+            CanDeleteDraft = owner && project.CanDeleteDraft,
             SellerId = project.SellerId,
             Title = project.Title,
             Tagline = project.Tagline,

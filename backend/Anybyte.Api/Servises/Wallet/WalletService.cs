@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Anybyte.Servises;
 
-public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock locks, IConfiguration config) : IWalletService
+public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock locks, IConfiguration config, RepositoryTransferService transfers) : IWalletService
 {
     private const int PageSize = 20;
     private const long MaximumBalance = 100_000_000_00;
@@ -26,8 +26,14 @@ public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock
         return (long)(amount * 100);
     }
     private static WalletBalanceResponse Balance(WalletAccount? a) => new((a?.Available ?? 0) / 100m, (a?.Reserved ?? 0) / 100m);
+    private static string TransferMode(Project project) => project.Source switch
+    {
+        "zip" when project.AllowSourceTransfer && project.ArchivePath != null => project.InstantArchiveDelivery ? "archive-instant" : "archive",
+        "github" when project.AllowSourceTransfer => "github-request",
+        _ => "simulation"
+    };
     private static WalletDealResponse Deal(WalletDeal d) => new(d.Id, d.ProjectId, d.BuyerId, d.SellerId, d.ProjectTitle,
-        d.Amount / 100m, d.Status, d.DeliveryNote, d.Resolution, d.CreatedAt, d.UpdatedAt);
+        d.Amount / 100m, d.Status, d.TransferMode, d.DeliveryNote, d.Resolution, d.CreatedAt, d.UpdatedAt);
     private static WalletWithdrawalResponse Withdrawal(WalletWithdrawal w) => new(w.Id, w.UserId, w.Amount / 100m, w.Status, w.Resolution, w.CreatedAt, w.ResolvedAt);
     private async Task<WalletAccount> Account(Guid userId, CancellationToken ct)
     {
@@ -119,7 +125,7 @@ public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock
         var user = await access.GetCurrentUserAsync();
         var quote = await Quote(projectId, user.Id, ct);
         var balance = await db.WalletAccounts.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
-        return new(projectId, quote.Project.Title, quote.Seller.Name, quote.Amount / 100m, quote.OfferId != null, Balance(balance).Available);
+        return new(projectId, quote.Project.Title, quote.Seller.Name, quote.Amount / 100m, quote.OfferId != null, Balance(balance).Available, TransferMode(quote.Project));
     }
     public async Task<WalletDealResponse> CheckoutAsync(Guid projectId, WalletCheckoutRequest request, CancellationToken ct)
     {
@@ -135,12 +141,17 @@ public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock
         if (expected != quote.Amount) throw new ApiException(409, "Цена изменилась. Обновите страницу оплаты и проверьте сумму.");
         var account = await Account(user.Id, ct);
         var deal = new WalletDeal { ProjectId = projectId, BuyerId = user.Id, SellerId = quote.Seller.Id,
-            ProjectTitle = quote.Project.Title, Amount = quote.Amount, OfferId = quote.OfferId };
+            TransferMode = TransferMode(quote.Project), ProjectTitle = quote.Project.Title, Amount = quote.Amount, OfferId = quote.OfferId };
         Record(account, "purchase-reserve", -deal.Amount, deal.Amount, deal.Id);
         if (request.SellerOfferId is Guid offerId)
         {
             var accepted = await db.Messages.SingleAsync(x => x.Id == offerId, ct);
             accepted.Accepted = true;
+        }
+        if (deal.TransferMode == "archive-instant")
+        {
+            deal.Status = "delivered";
+            deal.DeliveryNote = "ZIP доступен в кабинете покупателя.";
         }
         db.WalletDeals.Add(deal);
         quote.Project.Reserved = true;
@@ -163,6 +174,17 @@ public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock
         EnsureEnabled();
         RequestValidator.Validate(request);
         var user = await access.GetCurrentUserAsync();
+        long? verifiedRepository = null;
+        if (request.Action == "confirm")
+        {
+            var pending = await db.WalletDeals.AsNoTracking().SingleOrDefaultAsync(d => d.Id == id && d.BuyerId == user.Id &&
+                d.Status == "delivered" && d.TransferRepositoryId != null, ct);
+            if (pending != null)
+            {
+                await transfers.VerifyReceiptAsync(pending, user, ct);
+                verifiedRepository = pending.TransferRepositoryId;
+            }
+        }
         await using var tx = await locks.AcquireAsync("wallet", "sandbox", ct);
         var deal = await db.WalletDeals.SingleOrDefaultAsync(x => x.Id == id, ct);
         if (deal == null || deal.BuyerId != user.Id && deal.SellerId != user.Id && !user.Administrator()) throw new ApiException(404, "Сделка не найдена");
@@ -170,6 +192,7 @@ public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock
         if (request.Action == "deliver")
         {
             if (user.Id != deal.SellerId) throw new ApiException(403, "Передачу отмечает продавец");
+            if (deal.TransferMode == "github-request") throw new ApiException(409, "Начните передачу репозитория отдельной кнопкой в сделке");
             if (note.Length < 5) throw new ApiException(400, "Опишите, как передан проект, минимум 5 символов");
             if (deal.Status == "delivered" && deal.DeliveryNote == note) return Deal(deal);
             if (deal.Status != "reserved") throw new ApiException(409, "Сделка уже перешла на другой этап");
@@ -181,6 +204,7 @@ public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock
             if (user.Id != deal.BuyerId) throw new ApiException(403, "Получение подтверждает покупатель");
             if (deal.Status == "completed") return Deal(deal);
             if (deal.Status != "delivered") throw new ApiException(409, "Дождитесь передачи проекта продавцом");
+            if (deal.TransferRepositoryId != verifiedRepository) throw new ApiException(409, "Статус репозитория изменился. Повторите проверку.");
             var buyer = await Account(deal.BuyerId, ct);
             var seller = await Account(deal.SellerId, ct);
             Record(buyer, "purchase-completed", 0, -deal.Amount, deal.Id);
@@ -192,6 +216,8 @@ public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock
         }
         else if (request.Action == "cancel")
         {
+            if (deal.TransferRequestedAt is DateTime sent && sent > DateTime.UtcNow.AddMinutes(-2))
+                throw new ApiException(409, "Дождитесь ответа GitHub перед оформлением возврата");
             if (user.Id == deal.BuyerId && deal.Status == "delivered" && !user.Administrator())
                 throw new ApiException(409, "После передачи проекта возврат оформляет продавец или администратор");
             if (note.Length is < 3 or > 500) throw new ApiException(400, "Укажите причину возврата: от 3 до 500 символов");

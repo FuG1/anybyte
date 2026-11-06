@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Anybyte.Controllers;
 
 [ApiController, Authorize, Route("api/wallet")]
-public sealed class WalletController(IWalletService service) : ControllerBase
+public sealed class WalletController(IWalletService service, Anybyte.Servises.RepositoryTransferService transfers) : ControllerBase
 {
     [HttpGet]
     public Task<WalletResponse> Get([FromQuery] int page = 1, CancellationToken ct = default) => service.GetAsync(page, ct);
@@ -20,6 +20,14 @@ public sealed class WalletController(IWalletService service) : ControllerBase
     public Task<WalletDealResponse> Deal(Guid id, CancellationToken ct) => service.GetDealAsync(id, ct);
     [HttpPost("deals/{id:guid}")]
     public Task<WalletDealResponse> ActOnDeal(Guid id, WalletActionRequest request, CancellationToken ct) => service.ActOnDealAsync(id, request, ct);
+    [HttpGet("deals/{id:guid}/repository-transfer")]
+    public Task<RepositoryTransferTarget> TransferTarget(Guid id, CancellationToken ct) => transfers.PreviewAsync(id, ct);
+    [HttpPost("deals/{id:guid}/repository-transfer")]
+    public async Task<WalletDealResponse> Transfer(Guid id, RepositoryTransferTarget target, CancellationToken ct)
+    {
+        await transfers.StartAsync(id, target, ct);
+        return await service.GetDealAsync(id, ct);
+    }
     [HttpPost("withdrawals")]
     public Task<WalletWithdrawalResponse> Withdraw(WalletAmountRequest request, CancellationToken ct) => service.WithdrawAsync(request, ct);
     [HttpPost("withdrawals/{id:guid}")]

@@ -56,6 +56,7 @@ public class AppDb : DbContext
         foreach (var entry in projects)
         {
             var project = entry.Entity;
+            project.WasPublished |= project.Review == "approved";
             project.Version = Guid.NewGuid();
             project.SearchText = (project.Title + " " + project.Tagline + " " + project.Description).ToLowerInvariant();
             SearchNormalizer.Update(project);

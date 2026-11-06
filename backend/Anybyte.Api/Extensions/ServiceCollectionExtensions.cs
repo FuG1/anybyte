@@ -88,6 +88,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IEmailSender, WorkspaceEmailSender>();
         services.AddScoped<IAccountSecurityService, AccountSecurityService>();
         services.AddScoped<IProfileService, ProfileService>();
+        services.AddScoped<RepositoryTransferService>();
         services.AddScoped<IWalletService, WalletService>();
         services.AddScoped<IUsersService, UsersService>();
         services.AddScoped<ICatalogService, CatalogService>();

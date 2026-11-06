@@ -183,6 +183,13 @@ public static class WalletChecks
                 check(entries.Sum(x => x.AvailableChange) == account.Available && entries.Sum(x => x.ReservedChange) == account.Reserved, "Durable journal reconciles with stored wallet balance");
                 check(await db.AdminLogs.AnyAsync(x => x.Action == "wallet-refund" && x.Target == againId.ToString()), "Administrative refunds leave an audit record");
             });
+            using (var scope = services.CreateScope())
+            {
+                var token = scope.ServiceProvider.GetRequiredService<Anybyte.Interface.IGitHubTokenService>().Protect(new("ghu_test"));
+                var fake = (FakeGitHub)scope.ServiceProvider.GetRequiredService<IHttpClientFactory>();
+                await MarketplaceReviewChecks.RepositoryTransferAsync(Db, buyer, seller, outsider, buyerId, sellerId, token, fake, check);
+            }
+            await MarketplaceReviewChecks.RunAsync(Db, buyer, seller, admin, moderator, outsider, project.Id, chat.Id, sellerId, buyerId, adminId, check);
         }
         finally { config["Wallet:Enabled"] = previous; }
     }

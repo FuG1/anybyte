@@ -48,6 +48,7 @@ type AdminReport = {
   status: string;
   resolution?: string;
   createdAt: string;
+  discussionId?: string;
   reportedMessage?: string;
 };
 
@@ -103,7 +104,7 @@ export function AdminPage() {
   const { session, version, toast, refresh } = useApp();
   const [data, setData] = useState<AdminData>(),
     [error, setError] = useState(""),
-    [tab, setTab] = useState("pending"),
+    [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get("tab") === "projects" ? "projects" : "pending"),
     [search, setSearch] = useState(""),
     [action, setAction] = useState<{
       type: string;
@@ -215,7 +216,7 @@ export function AdminPage() {
           setAction(undefined);
           return;
         }
-      } else await post("/admin/reports/" + action.id, { reason });
+      } else await post("/admin/reports/" + action.id, { reason, decision: action.action, durationMinutes: action.action === "ban" ? Number(banDuration) : null });
       await load();
       setAction(undefined);
       toast("Изменения сохранены");
@@ -395,21 +396,17 @@ export function AdminPage() {
                             <EyeOff size={17} />
                           </button>
                         )}
-                        {["Owner", "Admin"].includes(
-                          session.user?.role || "",
-                        ) && (
-                          <button
-                            className="icon-button danger"
-                            aria-label={"Удалить " + p.title}
-                            onClick={() =>
-                              open(
-                                "project",
-                                p.id,
-                                "delete",
-                                "Удалить «" + p.title + "»",
-                              )
-                            }
-                          >
+                        {p.deletionPending ? (
+                          <div>
+                            <small>Запрошено удаление · {p.deletionReason}</small>
+                            {isOwner && <>
+                              <Button variant="small secondary" onClick={() => open("project", p.id, "delete", "Подтвердить удаление «" + p.title + "»")}>Одобрить удаление</Button>
+                              <Button variant="small secondary" onClick={() => open("project", p.id, "reject-delete", "Отклонить удаление")}>Отклонить</Button>
+                            </>}
+                          </div>
+                        ) : (
+                          <button className="icon-button danger" aria-label={"Запросить удаление " + p.title}
+                            onClick={() => open("project", p.id, "request-delete", "Запросить удаление «" + p.title + "»")}>
                             <Trash2 size={17} />
                           </button>
                         )}
@@ -444,7 +441,7 @@ export function AdminPage() {
                         </>
                       )}
                     </span>
-                    {(isOwner ||
+                    {(isOwner || (session.user?.role === "Moderator" && u.role === "User") ||
                       (session.user?.role === "Admin" &&
                         !["Owner", "Admin"].includes(u.role))) && (
                       <div className="admin-user-actions">
@@ -477,7 +474,7 @@ export function AdminPage() {
                             <Shield size={14} />
                             Изменить роль
                           </Button>
-                        ) : (
+                        ) : session.user?.role === "Admin" && (
                           <Button
                             variant="small secondary"
                             disabled={
@@ -545,7 +542,7 @@ export function AdminPage() {
                     <div className="report-admin-card" key={r.id}>
                       <div>
                         <span className="tag">
-                          {r.status === "open" ? "Открыта" : "Рассмотрена"}
+                          {r.status === "open" ? "Открыта" : r.status === "awaiting-owner" ? "Ожидает решения владельца" : "Рассмотрена"}
                         </span>
                         <small>{date(r.createdAt)}</small>
                       </div>
@@ -568,6 +565,7 @@ export function AdminPage() {
                           </p>
                         </>
                       )}
+                      {r.discussionId && <Link className="text-link" to={"/messages/" + r.discussionId}>Переписка по жалобе</Link>}
                       {r.resolution ? (
                         <p>Решение: {r.resolution}</p>
                       ) : (
@@ -577,7 +575,7 @@ export function AdminPage() {
                             open(
                               "report",
                               r.id,
-                              "resolve",
+                              "dismiss",
                               "Рассмотреть жалобу",
                             )
                           }
@@ -678,6 +676,25 @@ export function AdminPage() {
           }}
         >
           <form className="form-stack" onSubmit={submit}>
+            {action.type === "report" && (
+              <>
+                <label>Решение
+                  <select value={action.action} onChange={e => setAction({ ...action, action: e.target.value })}>
+                    <option value="dismiss">Нарушение не подтверждено</option>
+                    <option value="clarify">Запросить подробности у заявителя</option>
+                    <option value="warning">Вынести предупреждение</option>
+                    {data?.reports.find(r => r.id === action.id)?.messageId && <option value="hide-message">Скрыть сообщение</option>}
+                    {data?.reports.find(r => r.id === action.id)?.projectId && <option value="request-delete">Запросить удаление проекта</option>}
+                    <option value="ban">Заблокировать пользователя</option>
+                  </select>
+                </label>
+                {action.action === "ban" && <label>Срок блокировки
+                  <select value={banDuration} onChange={e => setBanDuration(e.target.value)}>
+                    <option value="1440">День</option><option value="10080">Неделя</option><option value="43200">30 дней</option>
+                  </select>
+                </label>}
+              </>
+            )}
             {action.type === "user" && (
               <>
                 <p>
@@ -773,8 +790,7 @@ export function AdminPage() {
             )}
             {action.action === "delete" && (
               <div className="notice">
-                Объявление будет удалено из каталога, исходный ZIP удалится с
-                сервера. Диалоги и журнал действий сохранятся.
+                Объявление исчезнет из каталога. Участники завершённых сделок сохранят историю и ранее предоставленный доступ к ZIP.
               </div>
             )}
             <label>

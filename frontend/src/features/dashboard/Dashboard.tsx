@@ -33,6 +33,7 @@ export function Dashboard() {
   const [data, setData] = useState<{
       stats: { projects: number; selling: number; views: number; audits: number };
       projects: Project[];
+      purchases: { id: string; projectId: string; projectTitle: string; updatedAt: string; status: string; archiveAvailable: boolean }[];
       audits: Audit[];
       notifications: Notification[];
     }>(),
@@ -57,7 +58,7 @@ export function Dashboard() {
       await post("/projects/" + p.id + "/state/" + action);
       await load();
       toast(
-        action === "sold"
+        action === "delete" ? (p.canDeleteDraft ? "Черновик удалён" : "Объявление удалено") : action === "sold"
           ? "Проект отмечен проданным"
           : action === "hide"
             ? "Проект скрыт"
@@ -126,6 +127,7 @@ export function Dashboard() {
       <div className="workspace-tabs">
         {[
           ["projects", "Мои проекты", <LayoutDashboard size={16} />],
+          ["purchases", "Приобретённые проекты", <Package size={16} />],
           ["audits", "История аудитов", <Sparkles size={16} />],
           ["notifications", "Уведомления", <Bell size={16} />],
         ].map(([value, label, icon]) => (
@@ -149,6 +151,17 @@ export function Dashboard() {
       </div>
       {!data ? (
         <Loading />
+      ) : tab === "purchases" ? (
+        <section className="workspace-panel">
+          <h2>Приобретённые проекты</h2>
+          {data.purchases.length ? data.purchases.map(p => (
+            <div key={p.id} className="wallet-row">
+              <Link className="text-link" to={"/wallet/deals/" + p.id}>{p.projectTitle}</Link>
+              <span>{p.status === "completed" ? "Получен" : p.status === "delivered" ? "Ожидает вашей проверки" : "Ожидает передачи"} · {date(p.updatedAt)}</span>
+              {p.archiveAvailable && <a className="button small secondary" href={"/api/projects/" + p.projectId + "/archive"}>Скачать ZIP</a>}
+            </div>
+          )) : <Empty title="Покупок пока нет" description="Здесь появятся ваши покупки после резервирования средств." />}
+        </section>
       ) : tab === "projects" ? (
         <div className="workspace-panel">
           {data.projects.length ? (
@@ -192,7 +205,13 @@ export function Dashboard() {
                     </div>
                     <Status status={p.status} />
                     <div className="table-actions">
-                      {p.status !== "sold" && (
+                      {p.status !== "reserved" && (
+                        <button className="button small secondary" onClick={() => {
+                          const label = p.canDeleteDraft ? "Удалить черновик" : "Удалить объявление";
+                          if (window.confirm(label + " «" + p.title + "»?")) void state(p, "delete");
+                        }}>{p.canDeleteDraft ? "Удалить черновик" : "Удалить объявление"}</button>
+                      )}
+                      {p.status !== "sold" && p.status !== "reserved" && (
                         <Link
                           to={"/projects/" + p.id + "/edit"}
                           className="icon-button"

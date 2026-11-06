@@ -28,6 +28,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { githubRepositoryUrl } from "../github/github";
 import { LanguageBar } from "./components/LanguageBar";
 import { ProductArt } from "./components/ProductArt";
+import { ProjectSourceTag } from "./components/ProjectSourceTag";
 import { Status } from "./components/Status";
 import type { Project } from "./types";
 
@@ -91,9 +92,7 @@ export function ProjectPage() {
           <div className="detail-badges">
             <span className="tag">{p.category}</span>
             <span className="tag">{p.stage}</span>
-            {p.source === "demo" && (
-              <span className="tag demo-tag">Демо-проект</span>
-            )}
+            <ProjectSourceTag source={p.source} />
             <Status status={p.status} />
           </div>
           <h1>
@@ -312,8 +311,9 @@ export function ProjectPage() {
                   </p>
                 </div>
                 <p className="muted">
-                  Встроенная передача прав и оплата пока не поддерживаются.
-                  Согласуйте договор, расчёты и передачу активов самостоятельно.
+                  {session.walletEnabled && p.testCheckoutEnabled
+                    ? "Тестовая сумма резервируется в кошельке. Условия доступа к исходникам указаны в сделке. Передачу юридических прав согласуйте с продавцом отдельно."
+                    : "Согласуйте с продавцом договор, расчёты и передачу активов."}
                 </p>
               </>
             )}
@@ -330,12 +330,12 @@ export function ProjectPage() {
               <Link
                 className="button full-width"
                 to={
-                  p.status === "reserved"
+                  p.status === "reserved" || p.status === "sold"
                     ? "/wallet"
                     : "/projects/" + p.id + "/edit"
                 }
               >
-                {p.status === "reserved"
+                {p.status === "sold" ? "История сделок" : p.status === "reserved"
                   ? "Перейти к сделке"
                   : "Управлять проектом"}{" "}
                 <ArrowUpRight size={17} />

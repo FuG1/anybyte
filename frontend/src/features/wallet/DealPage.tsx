@@ -1,3 +1,4 @@
+import { RepositoryTransferButton } from "./RepositoryTransferButton";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApp } from "../../app/AppContext";
@@ -5,7 +6,7 @@ import { api, post } from "../../shared/api/client";
 import { Button } from "../../shared/ui/Button";
 import { Empty, ErrorBox, Loading } from "../../shared/ui/Feedback";
 import { Modal } from "../../shared/ui/Modal";
-import { dealLabels, walletMoney } from "./WalletShared";
+import { transferLabels, dealLabels, walletMoney } from "./WalletShared";
 import type { WalletDeal } from "./types";
 
 export function DealPage() {
@@ -89,7 +90,7 @@ export function DealPage() {
           )}
           {deal.deliveryNote && (
             <div className="wallet-delivery">
-              <h3>Сообщение продавца о передаче</h3>
+              <h3>Передача проекта</h3>
               <p>{deal.deliveryNote}</p>
             </div>
           )}
@@ -108,7 +109,10 @@ export function DealPage() {
           )}
           {deal.resolution && <p>Причина возврата: {deal.resolution}</p>}
           <div className="wallet-actions">
-            {seller && deal.status === "reserved" && (
+            {seller && deal.status === "reserved" && ["github-request", "github-manual"].includes(deal.transferMode) && (
+              <RepositoryTransferButton dealId={deal.id} onUpdate={setDeal} />
+            )}
+            {seller && deal.status === "reserved" && deal.transferMode !== "github-request" && (
               <Button onClick={() => open("deliver")}>
                 Отметить передачу проекта
               </Button>
@@ -126,8 +130,12 @@ export function DealPage() {
             )}
           </div>
           <p className="muted">
-            Сделка моделирует расчёты. Права на код и доступ к репозиторию
-            автоматически не передаются.
+            {transferLabels[deal.transferMode]}
+          </p>
+          {buyer && ["archive", "archive-instant"].includes(deal.transferMode) && ["delivered", "completed"].includes(deal.status) && (
+            <a className="button" href={"/api/projects/" + deal.projectId + "/archive"}>Скачать исходники (ZIP)</a>
+          )}
+          <p className="muted">Покупку можно открыть в разделе <Link to="/dashboard?tab=purchases">«Приобретённые проекты»</Link>.
           </p>
         </section>
       )}
@@ -166,6 +174,7 @@ export function DealPage() {
               }
             }}
           >
+            {action === "cancel" && deal.transferMode.startsWith("github") && deal.status === "delivered" && <p>Возврат касается тестовых средств. Проверьте получателя и отмените ожидающее приглашение в GitHub перед возвратом.</p>}
             {action === "confirm" ? (
               <p>
                 Продавцу будет зачислено {walletMoney(deal.amount)} тестовых

@@ -19,6 +19,9 @@ public sealed class FakeGitHub : HttpMessageHandler, IHttpClientFactory
     public string TokenError { get; set; } = "bad_verification_code";
     public HttpStatusCode TokenErrorStatus { get; set; } = HttpStatusCode.OK;
     public HttpStatusCode? ApiError { get; set; }
+    public bool TransferAcceptedByBuyer { get; set; }
+    public bool RejectTransfer { get; set; }
+    public int TransferAttempts { get; private set; }
     public int RefreshCalls { get; private set; }
     public int SecondPageCalls { get; private set; }
     public bool AllowPush { get; set; } = true;
@@ -69,6 +72,16 @@ public sealed class FakeGitHub : HttpMessageHandler, IHttpClientFactory
             throw new InvalidOperationException("Missing server-side access token");
         if (ApiError != null) return new(ApiError.Value) { Content = new StringContent("{}") };
         var path = request.RequestUri.AbsolutePath;
+        if (path == "/users/fixture-buyer") return Json(new { id = 999812, login = "fixture-buyer" });
+        if (path == "/repos/fixture-seller/sale") return Json(new { id = 998123, full_name = "fixture-seller/sale", owner = new { id = 999811 }, permissions = new { admin = true } });
+        if (path == "/repositories/998123") return Json(new { id = 998123, owner = new { id = TransferAcceptedByBuyer ? 999812 : 999811 } });
+        if (path == "/repos/fixture-seller/sale/transfer" && request.Method == HttpMethod.Post)
+        {
+            var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
+            if (body.RootElement.GetProperty("new_owner").GetString() != "fixture-buyer") throw new Exception("Unexpected transfer recipient");
+            TransferAttempts++;
+            return new(RejectTransfer ? HttpStatusCode.Forbidden : HttpStatusCode.Accepted);
+        }
         if (path == "/user") return Json(new { id = UserId, login = Login, name = "Тестовый разработчик" });
         if (path == "/user/installations")
         {

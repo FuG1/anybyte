@@ -326,6 +326,9 @@ namespace Anybyte.Api.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("CreatedAt");
 
+                    b.Property<bool>("ModerationHidden")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal?>("Offer")
                         .HasPrecision(14, 2)
                         .HasColumnType("TEXT")
@@ -425,6 +428,9 @@ namespace Anybyte.Api.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Id");
 
+                    b.Property<bool>("AllowSourceTransfer")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ArchivePath")
                         .HasColumnType("TEXT")
                         .HasColumnName("ArchivePath");
@@ -473,6 +479,12 @@ namespace Anybyte.Api.Data.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("Deleted");
 
+                    b.Property<string>("DeletionReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("DeletionRequestedBy")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("DemoUrl")
                         .HasColumnType("TEXT")
                         .HasColumnName("DemoUrl");
@@ -490,6 +502,9 @@ namespace Anybyte.Api.Data.Migrations
                     b.Property<bool>("Featured")
                         .HasColumnType("INTEGER")
                         .HasColumnName("Featured");
+
+                    b.Property<bool>("InstantArchiveDelivery")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("LanguagesJson")
                         .IsRequired()
@@ -619,6 +634,9 @@ namespace Anybyte.Api.Data.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("Views");
 
+                    b.Property<bool>("WasPublished")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("Withdrawn")
                         .HasColumnType("INTEGER")
                         .HasColumnName("Withdrawn");
@@ -679,9 +697,18 @@ namespace Anybyte.Api.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("CreatedAt");
 
+                    b.Property<string>("Decision")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("DiscussionId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("MessageId")
                         .HasColumnType("TEXT")
                         .HasColumnName("MessageId");
+
+                    b.Property<string>("MessageSnapshot")
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid?>("ProjectId")
                         .HasColumnType("TEXT")
@@ -875,6 +902,19 @@ namespace Anybyte.Api.Data.Migrations
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TransferMode")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TransferRecipientId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("TransferRepositoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("TransferRequestedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UpdatedAt")

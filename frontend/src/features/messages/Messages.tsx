@@ -311,6 +311,7 @@ export function Messages() {
                   <ArrowUpRight size={15} />
                 </Link>
               )}
+              {selected.dealId && session.walletEnabled && <Link className="chat-project" to={"/wallet/deals/" + selected.dealId}>Открыть сделку по проекту <ArrowUpRight size={15} /></Link>}
               <div className="chat-messages">
                 <div className="chat-privacy">
                   <Lock size={12} />
@@ -424,7 +425,7 @@ export function Messages() {
                     </div>
                     <div className="compose-footer">
                       {!selected.support &&
-                        selected.project && (
+                        !selected.dealId && selected.project && (
                           <button
                             type="button"
                             onClick={() => setOfferOpen(!offerOpen)}

@@ -25,6 +25,8 @@ public class Message
     [Column("Text")]
     public string Text { get; set; } = "";
 
+    public bool ModerationHidden { get; set; }
+
     [Column("Offer")]
     [Precision(14, 2)]
     public decimal? Offer { get; set; }

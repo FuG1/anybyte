@@ -17,6 +17,9 @@ public sealed class DashboardService(
         var auditPage = RequestPage.Read(http.HttpContext, "audits-");
         var notificationPage = RequestPage.Read(http.HttpContext, "notifications-");
         var projectsQuery = db.Projects.AsNoTracking().Where(x => x.SellerId == user.Id && !x.Deleted);
+        var purchases = db.WalletDeals.AsNoTracking().Where(d => d.BuyerId == user.Id && d.Status != "cancelled");
+        var purchasePage = RequestPage.Read(http.HttpContext, "purchases-");
+        RequestPage.Headers(http.HttpContext, purchasePage, await purchases.CountAsync(ct), "purchases-");
         var auditsQuery = db.Audits.AsNoTracking().Where(x => x.UserId == user.Id);
         var notificationsQuery = db.Notifications.AsNoTracking().Where(x => x.UserId == user.Id);
         var totalProjects = await projectsQuery.CountAsync(ct);
@@ -28,6 +31,10 @@ public sealed class DashboardService(
         var runs = await auditsQuery.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip(auditPage.Offset).Take(auditPage.Size).ToListAsync(ct);
         return new
         {
+            purchases = await purchases.OrderByDescending(d => d.UpdatedAt).ThenBy(d => d.Id)
+                .Skip(purchasePage.Offset).Take(purchasePage.Size)
+                .Select(d => new { d.Id, d.ProjectId, d.ProjectTitle, d.UpdatedAt, d.Status,
+                    archiveAvailable = (d.TransferMode == "archive" || d.TransferMode == "archive-instant") && (d.Status == "delivered" || d.Status == "completed") }).ToListAsync(ct),
             projects = result,
             stats = new { projects = totalProjects,
                 selling = await projectsQuery.CountAsync(x => x.Review == "approved" && !x.Withdrawn && !x.ModerationHidden && !x.Sold, ct),

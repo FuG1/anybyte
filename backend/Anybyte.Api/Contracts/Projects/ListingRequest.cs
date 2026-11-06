@@ -15,4 +15,4 @@ public record ListingRequest(
     [Required] string Cover,
     [Required] string[] Screenshots,
     string? DemoUrl,
-    bool TestCheckoutEnabled = false);
+    bool TestCheckoutEnabled = false, bool AllowSourceTransfer = false, bool InstantArchiveDelivery = false);

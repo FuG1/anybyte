@@ -13,6 +13,7 @@ export type Chat = {
   buyerId: string;
   sellerId: string;
   projectId?: string;
+  dealId?: string;
   support: boolean;
   subject: string;
   status: string;

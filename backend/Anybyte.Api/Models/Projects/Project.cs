@@ -9,6 +9,13 @@ namespace Anybyte.Models;
 [Index(nameof(SellerId))]
 public class Project
 {
+    public bool InstantArchiveDelivery { get; set; }
+    public bool AllowSourceTransfer { get; set; }
+    public Guid? DeletionRequestedBy { get; set; }
+    public string? DeletionReason { get; set; }
+    [NotMapped]
+    public bool CanDeleteDraft => !WasPublished && Status == "draft";
+    public bool WasPublished { get; set; }
     public bool Reserved { get; set; }
     public bool TestCheckoutEnabled { get; set; }
     public bool ModerationHidden { get; set; }

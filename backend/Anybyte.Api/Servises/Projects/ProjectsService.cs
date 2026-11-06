@@ -21,7 +21,10 @@ public sealed class ProjectsService(
         var project = await db.Projects.FindAsync(id);
         var user = await db.Users.FindAsync(access.UserId);
         var seller = project == null ? null : await db.Users.FindAsync(project.SellerId);
-        if (project == null || project.Deleted || seller?.Blocked == true && user?.Staff() != true || project.Status is not ("selling" or "sold" or "reserved") && user?.Id != project.SellerId && user?.Staff() != true)
+        if (project == null) throw new ApiException(404, "Проект не найден");
+        var restricted = project.Deleted || seller?.Blocked == true && user?.Staff() != true ||
+            project.Status is not ("selling" or "sold" or "reserved") && user?.Id != project.SellerId && user?.Staff() != true;
+        if (restricted && (user == null || !await db.WalletDeals.AnyAsync(d => d.ProjectId == id && d.Status == "completed" && d.BuyerId == user.Id)))
             throw new ApiException(404, "Проект не найден");
         if (user?.Id != project.SellerId)
         {
@@ -85,6 +88,20 @@ public sealed class ProjectsService(
         if (project.Reserved) throw new ApiException(409, "Сначала завершите или отмените тестовую сделку в кошельке");
         switch (action)
         {
+            case "request-delete":
+                throw new ApiException(409, "Обновите страницу и подтвердите удаление объявления");
+            case "delete":
+                project.Deleted = true;
+                project.DeletionRequestedBy = null;
+                project.DeletionReason = null;
+                db.AdminLogs.Add(new() { ActorId = user.Id, Action = "author-delete", Target = id.ToString() });
+                foreach (var report in await db.Reports.Where(r => r.ProjectId == id && r.Status == "awaiting-owner").ToListAsync())
+                {
+                    report.Status = "resolved";
+                    report.Resolution += " Объявление удалено автором.";
+                    db.Notify(report.ReporterId, "Объявление по вашей жалобе удалено автором.", "/dashboard?tab=notifications");
+                }
+                break;
             case "hide":
                 project.Withdrawn = true;
                 break;

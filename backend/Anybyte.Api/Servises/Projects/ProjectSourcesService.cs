@@ -120,7 +120,11 @@ public sealed class ProjectSourcesService(
     {
         var user = await access.GetCurrentUserAsync();
         var project = await db.Projects.FindAsync(id);
-        if (project == null || project.ArchivePath == null || user.Id != project.SellerId && !user.Staff())
+        if (project == null || project.ArchivePath == null)
+            throw new ApiException(404, "Файл не найден");
+        if (user.Id != project.SellerId && !user.Staff() && !await db.WalletDeals.AnyAsync(d =>
+                d.ProjectId == id && d.BuyerId == user.Id && (d.TransferMode == "archive" || d.TransferMode == "archive-instant") &&
+                (d.Status == "delivered" || d.Status == "completed")))
             throw new ApiException(404, "Файл не найден");
         return new FileDownload(project.ArchivePath, "application/zip", "project.zip");
     }

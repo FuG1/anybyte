@@ -80,7 +80,7 @@ export function OfferCard({
       ) : message.accepted ? (
         <>
           <span>Цена согласована</span>
-          {checkout && (
+          {checkout && !chat.dealId && (
             <Link to={"/wallet/checkout/" + chat.projectId}>
               Перейти к тестовой оплате
             </Link>

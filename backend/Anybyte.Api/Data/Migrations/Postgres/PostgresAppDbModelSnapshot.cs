@@ -333,6 +333,9 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("CreatedAt");
 
+                    b.Property<bool>("ModerationHidden")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal?>("Offer")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)")
@@ -434,6 +437,9 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("uuid")
                         .HasColumnName("Id");
 
+                    b.Property<bool>("AllowSourceTransfer")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("ArchivePath")
                         .HasColumnType("text")
                         .HasColumnName("ArchivePath");
@@ -482,6 +488,12 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("boolean")
                         .HasColumnName("Deleted");
 
+                    b.Property<string>("DeletionReason")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("DeletionRequestedBy")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("DemoUrl")
                         .HasColumnType("text")
                         .HasColumnName("DemoUrl");
@@ -499,6 +511,9 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                     b.Property<bool>("Featured")
                         .HasColumnType("boolean")
                         .HasColumnName("Featured");
+
+                    b.Property<bool>("InstantArchiveDelivery")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("LanguagesJson")
                         .IsRequired()
@@ -628,6 +643,9 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("integer")
                         .HasColumnName("Views");
 
+                    b.Property<bool>("WasPublished")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("Withdrawn")
                         .HasColumnType("boolean")
                         .HasColumnName("Withdrawn");
@@ -688,9 +706,18 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("CreatedAt");
 
+                    b.Property<string>("Decision")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("DiscussionId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("MessageId")
                         .HasColumnType("uuid")
                         .HasColumnName("MessageId");
+
+                    b.Property<string>("MessageSnapshot")
+                        .HasColumnType("text");
 
                     b.Property<Guid?>("ProjectId")
                         .HasColumnType("uuid")
@@ -885,6 +912,19 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TransferMode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TransferRecipientId")
+                        .HasColumnType("text");
+
+                    b.Property<long?>("TransferRepositoryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("TransferRequestedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

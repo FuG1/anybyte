@@ -48,6 +48,8 @@ type ListingForm = {
   license: string;
   dependencies: string;
   rightsConfirmed: boolean;
+  instantArchiveDelivery: boolean;
+  allowSourceTransfer: boolean;
   testCheckoutEnabled: boolean;
   cover: string;
   screenshots: string[];
@@ -65,6 +67,8 @@ const defaults: ListingForm = {
   license: "Передача прав по отдельному договору",
   dependencies: "Укажите сторонние сервисы и лицензии зависимостей",
   rightsConfirmed: false,
+  instantArchiveDelivery: false,
+  allowSourceTransfer: false,
   testCheckoutEnabled: false,
   cover: "orbit",
   screenshots: [],
@@ -123,6 +127,8 @@ export function Editor() {
             license: project.license,
             dependencies: project.dependencies,
             rightsConfirmed: project.rightsConfirmed,
+            instantArchiveDelivery: project.instantArchiveDelivery ?? false,
+            allowSourceTransfer: project.allowSourceTransfer ?? false,
             testCheckoutEnabled: project.testCheckoutEnabled ?? false,
             cover: project.cover,
             screenshots: project.screenshots,
@@ -637,6 +643,23 @@ export function Editor() {
                 Разрешить покупку за тестовые деньги. После подтверждения
                 получения объявление будет отмечено проданным. Реальной оплаты
                 не будет.
+              </label>
+            )}
+            {session.walletEnabled && form.testCheckoutEnabled && p?.source === "zip" && (
+              <label>Выдача настоящего ZIP за тестовые рубли
+                <select value={form.allowSourceTransfer ? (form.instantArchiveDelivery ? "instant" : "manual") : "none"}
+                  onChange={e => setForm(value => ({ ...value, allowSourceTransfer: e.target.value !== "none", instantArchiveDelivery: e.target.value === "instant" }))}>
+                  <option value="none">Без передачи исходников</option>
+                  <option value="instant">Разрешаю скачать сразу после резервирования денег</option>
+                  <option value="manual">Разрешаю скачать после моей отметки о передаче</option>
+                </select>
+              </label>
+            )}
+            {session.walletEnabled && form.testCheckoutEnabled && p?.source === "github" && (
+              <label className="checkbox-label">
+                <input type="checkbox" checked={form.allowSourceTransfer}
+                  onChange={e => change("allowSourceTransfer", e.target.checked)} />
+                Разрешаю передачу настоящего репозитория. Отправку запроса я подтвержу отдельно в сделке.
               </label>
             )}
             <div className="form-section-heading">

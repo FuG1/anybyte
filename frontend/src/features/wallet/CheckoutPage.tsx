@@ -4,7 +4,7 @@ import { useApp } from "../../app/AppContext";
 import { api, post } from "../../shared/api/client";
 import { Button } from "../../shared/ui/Button";
 import { Empty, ErrorBox, Loading } from "../../shared/ui/Feedback";
-import { useOperationKey, walletMoney } from "./WalletShared";
+import { transferLabels, useOperationKey, walletMoney } from "./WalletShared";
 import type { WalletDeal, WalletQuote } from "./types";
 
 export function CheckoutPage() {
@@ -63,9 +63,10 @@ export function CheckoutPage() {
             <span>Доступно в кошельке</span>
             <strong>{walletMoney(quote.available)}</strong>
           </div>
+          <p>{transferLabels[quote.transferMode]}</p>
           <ol className="wallet-steps">
             <li>Деньги резервируются, проект снимается с продажи.</li>
-            <li>Продавец передаёт проект и описывает результат в сделке.</li>
+            <li>{quote.transferMode === "archive-instant" ? "В кабинете появится кнопка «Скачать ZIP»." : "Продавец передаёт проект и описывает результат в сделке."}</li>
             <li>
               Вы проверяете получение и подтверждаете его. Только после этого
               продавец получает тестовые деньги.
