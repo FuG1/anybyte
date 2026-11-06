@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Anybyte.Contracts;
 
 public sealed record WalletAmountRequest(Guid RequestId, decimal Amount);
-public sealed record WalletCheckoutRequest(Guid RequestId, decimal ExpectedAmount);
+public sealed record WalletCheckoutRequest(Guid RequestId, decimal ExpectedAmount, Guid? SellerOfferId = null);
 public sealed record WalletActionRequest([Required, MaxLength(30)] string Action, [MaxLength(2000)] string? Note = null);
 public sealed record WalletBalanceResponse(decimal Available, decimal Reserved);
 public sealed record WalletEntryResponse(Guid Id, string Kind, decimal AvailableChange, decimal ReservedChange,

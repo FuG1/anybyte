@@ -32,6 +32,8 @@ public class Message
     [Required]
     [Column("Accepted")]
     public bool Accepted { get; set; }
+    [MaxLength(20)]
+    public string? OfferClosed { get; set; }
 
     [Required]
     [Column("CreatedAt")]

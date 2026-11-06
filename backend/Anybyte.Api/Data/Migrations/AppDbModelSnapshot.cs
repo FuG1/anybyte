@@ -331,6 +331,10 @@ namespace Anybyte.Api.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Offer");
 
+                    b.Property<string>("OfferClosed")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("ReadAt")
                         .HasColumnType("TEXT")
                         .HasColumnName("ReadAt");

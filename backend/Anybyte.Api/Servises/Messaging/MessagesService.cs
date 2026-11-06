@@ -44,12 +44,20 @@ public sealed class MessagesService(AppDb db, IAccessService access, IDatabaseLo
         if (string.IsNullOrWhiteSpace(request.Text) || request.Offer is <= 0 or > 100000000)
             throw new ApiException(400, "Проверьте текст и сумму предложения");
         var user = await access.GetCurrentUserAsync();
+        await using var offerLock = request.Offer.HasValue ? await locks.AcquireAsync("wallet", "sandbox") : null;
         var chat = await access.GetConversationAsync(id, user);
         var other = chat.BuyerId == user.Id ? chat.SellerId : chat.BuyerId;
         if (chat.Status == "closed" || await db.Users.AnyAsync(x => x.Id == other && x.Blocked) || await db.Blocks.AnyAsync(x => x.UserId == user.Id && x.BlockedId == other || x.UserId == other && x.BlockedId == user.Id))
             throw new ApiException(403, "Отправка сообщений недоступна");
-        if (request.Offer != null && (chat.Support || chat.BuyerId != user.Id))
-            throw new ApiException(400, "Предложить цену может покупатель в диалоге проекта");
+        if (request.Offer is decimal price)
+        {
+            if (chat.Support || chat.ProjectId == null || decimal.Round(price, 2) != price)
+                throw new ApiException(400, "Укажите цену проекта с точностью до копейки.");
+            var project = await db.Projects.FindAsync(chat.ProjectId);
+            if (project?.Status != "selling") throw new ApiException(409, "Проект больше не продаётся.");
+            await db.Messages.Where(x => x.ConversationId == id && x.Offer != null && x.OfferClosed == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.OfferClosed, "superseded"));
+        }
         var message = new Message
         {
             ConversationId = id,
@@ -62,6 +70,7 @@ public sealed class MessagesService(AppDb db, IAccessService access, IDatabaseLo
         db.Notify(other, chat.Support ? "Новое сообщение в поддержке" : "Новое сообщение по проекту «" + chat.Subject + "»", "/messages/" + id);
         db.Ping(user.Id);
         await db.SaveChangesAsync();
+        if (offerLock != null) await offerLock.CommitAsync();
         return MessageResponse.From(message);
     }
 
@@ -73,11 +82,11 @@ public sealed class MessagesService(AppDb db, IAccessService access, IDatabaseLo
         await locks.LockAsync("wallet", "sandbox");
         await db.Entry(message).ReloadAsync();
         var chat = await access.GetConversationAsync(message.ConversationId, user);
-        if (chat.SellerId != user.Id || message.Offer == null || message.SenderId != chat.BuyerId)
-            throw new ApiException(403, "Принять цену может продавец");
-        if (message.Accepted)
-            throw new ApiException(409, "Предложение уже принято");
-        if (chat.Status == "closed" || await db.Users.AnyAsync(x => x.Id == chat.BuyerId && x.Blocked)
+        if (chat.Support || message.Offer == null || message.SenderId == user.Id)
+            throw new ApiException(403, "Принять цену может только собеседник.");
+        if (message.Accepted || message.OfferClosed != null)
+            throw new ApiException(409, "Предложение уже обработано.");
+        if (chat.Status == "closed" || await db.Users.AnyAsync(x => (x.Id == chat.BuyerId || x.Id == chat.SellerId) && x.Blocked)
             || await db.Blocks.AnyAsync(x => x.UserId == chat.BuyerId && x.BlockedId == chat.SellerId || x.UserId == chat.SellerId && x.BlockedId == chat.BuyerId))
             throw new ApiException(403, "Согласование цены в этом диалоге недоступно");
         if (!await db.Projects.AnyAsync(x => x.Id == chat.ProjectId && !x.Deleted && !x.Sold && !x.Reserved && !x.ModerationHidden && !x.Withdrawn && x.Review == "approved"))
@@ -86,13 +95,31 @@ public sealed class MessagesService(AppDb db, IAccessService access, IDatabaseLo
             throw new ApiException(409, "Предложение уже принято");
         chat.UpdatedAt = DateTime.UtcNow;
         var testCheckout = WalletService.Enabled(config) && await db.Projects.AnyAsync(x => x.Id == chat.ProjectId && (x.Source == "demo" || x.TestCheckoutEnabled));
+        if (testCheckout && user.Id == chat.BuyerId)
+            throw new ApiException(409, "Подтвердите цену и резервирование в кошельке.");
         db.Messages.Add(new() { ConversationId = chat.Id, SenderId = user.Id, Text = $"Цена {message.Offer:N2} ₽ согласована. " + (testCheckout
             ? "Доступна тестовая оплата через кошелёк с резервированием до подтверждения покупателем. Реальные деньги не переводятся."
             : "Оплата и передача прав проходят вне платформы по отдельному договору.") });
-        db.Notify(chat.BuyerId, "Продавец принял ваше предложение", "/messages/" + chat.Id);
+        db.Notify(message.SenderId, "Ваше предложение принято", "/messages/" + chat.Id);
         db.Ping(user.Id);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return;
+    }
+
+    public async Task CloseOfferAsync(Guid id, bool withdraw)
+    {
+        var user = await access.GetCurrentUserAsync();
+        await using var tx = await locks.AcquireAsync("wallet", "sandbox");
+        var msg = await db.Messages.FindAsync(id) ?? throw new ApiException(404, "Предложение не найдено");
+        var chat = await access.GetConversationAsync(msg.ConversationId, user);
+        if (chat.Support || msg.Offer == null || withdraw != (user.Id == msg.SenderId))
+            throw new ApiException(403, "Это действие недоступно.");
+        if (msg.Accepted || msg.OfferClosed != null) throw new ApiException(409, "Предложение уже обработано.");
+        msg.OfferClosed = withdraw ? "withdrawn" : "declined";
+        db.Ping(chat.BuyerId);
+        db.Ping(chat.SellerId);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
     }
 }

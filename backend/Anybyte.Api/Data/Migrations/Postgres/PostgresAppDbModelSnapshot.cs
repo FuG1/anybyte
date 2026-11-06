@@ -338,6 +338,10 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("Offer");
 
+                    b.Property<string>("OfferClosed")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<DateTime?>("ReadAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ReadAt");

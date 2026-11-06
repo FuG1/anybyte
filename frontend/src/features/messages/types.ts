@@ -18,7 +18,7 @@ export type Chat = {
   status: string;
   updatedAt: string;
   other: User;
-  project?: { id: string; title: string; price: number; cover: string };
+  project?: { id: string; title: string; price: number; cover: string; testCheckoutEnabled: boolean };
   last?: string;
   unread: number;
   blocked: boolean;
@@ -31,6 +31,7 @@ export type Message = {
   text: string;
   offer?: number;
   accepted: boolean;
+  offerClosed?: string;
   createdAt: string;
   readAt?: string;
 };

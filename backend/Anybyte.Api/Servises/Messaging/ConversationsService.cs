@@ -36,7 +36,7 @@ public sealed class ConversationsService(AppDb db, IAccessService access, IHttpC
         var users = await db.Users.AsNoTracking().Where(x => userIds.Contains(x.Id))
             .Select(x => new PublicUserResponse(x.Id, x.Name, x.Bio, x.Contacts, x.GitHubLogin, x.CreatedAt, UserMapper.AvatarUrl(x.AvatarMediaId))).ToDictionaryAsync(x => x.Id, ct);
         var projects = await db.Projects.AsNoTracking().Where(x => projectIds.Contains(x.Id))
-            .Select(x => new ProjectPreview(x.Id, x.Title, x.Price, x.Cover)).ToDictionaryAsync(x => x.Id, ct);
+            .Select(x => new ProjectPreview(x.Id, x.Title, x.Price, x.Cover, x.TestCheckoutEnabled || x.Source == "demo")).ToDictionaryAsync(x => x.Id, ct);
         return rows.Select(x => new ConversationResponse(x.Chat.Id, x.Chat.BuyerId, x.Chat.SellerId, x.Chat.ProjectId,
             x.Chat.Support, x.Chat.Subject, x.Chat.Status, x.Chat.UpdatedAt,
             users.GetValueOrDefault(x.Chat.BuyerId == userId ? x.Chat.SellerId : x.Chat.BuyerId),

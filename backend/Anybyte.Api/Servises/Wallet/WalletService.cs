@@ -97,7 +97,7 @@ public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock
         return Balance(account);
     }
 
-    private async Task<(Project Project, User Seller, long Amount, Guid? OfferId)> Quote(Guid projectId, Guid buyerId, CancellationToken ct)
+    private async Task<(Project Project, User Seller, long Amount, Guid? OfferId)> Quote(Guid projectId, Guid buyerId, CancellationToken ct, Guid? sellerOfferId = null)
     {
         var project = await db.Projects.SingleOrDefaultAsync(x => x.Id == projectId, ct) ?? throw new ApiException(404, "Проект не найден");
         if (project.SellerId == buyerId) throw new ApiException(400, "Нельзя купить собственный проект");
@@ -106,9 +106,11 @@ public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock
         var seller = await db.Users.SingleAsync(x => x.Id == project.SellerId, ct);
         if (seller.Blocked || seller.RegistrationPending || await db.Blocks.AnyAsync(x => x.UserId == buyerId && x.BlockedId == seller.Id || x.UserId == seller.Id && x.BlockedId == buyerId, ct))
             throw new ApiException(403, "Сделка с этим пользователем недоступна");
-        var offer = await db.Messages.AsNoTracking().Where(x => x.Accepted && x.Offer != null && x.SenderId == buyerId
-            && db.Conversations.Any(c => c.Id == x.ConversationId && c.ProjectId == projectId && c.BuyerId == buyerId && c.SellerId == seller.Id && !c.Support))
+        var offers = db.Messages.Where(x => x.OfferClosed == null && x.Offer != null
+            && db.Conversations.Any(c => c.Id == x.ConversationId && c.ProjectId == projectId && c.BuyerId == buyerId && c.SellerId == seller.Id && !c.Support && c.Status != "closed"));
+        var offer = await offers.Where(x => sellerOfferId == null ? x.Accepted : x.Id == sellerOfferId && x.SenderId == seller.Id && !x.Accepted)
             .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).FirstOrDefaultAsync(ct);
+        if (sellerOfferId.HasValue && offer == null) throw new ApiException(409, "Предложение продавца больше не действует.");
         return (project, seller, Coins(offer?.Offer ?? project.Price), offer?.Id);
     }
     public async Task<WalletQuoteResponse> QuoteAsync(Guid projectId, CancellationToken ct)
@@ -126,14 +128,20 @@ public sealed class WalletService(AppDb db, IAccessService access, IDatabaseLock
         var expected = Coins(request.ExpectedAmount);
         await using var tx = await locks.AcquireAsync("wallet", "sandbox", ct);
         var fingerprint = "checkout:" + projectId + ":" + expected;
+        if (request.SellerOfferId.HasValue) fingerprint += ":" + request.SellerOfferId;
         var replay = await Replay(user.Id, request.RequestId, fingerprint, ct);
         if (replay != null) return Deal(await db.WalletDeals.SingleAsync(x => x.Id == replay.ResourceId, ct));
-        var quote = await Quote(projectId, user.Id, ct);
+        var quote = await Quote(projectId, user.Id, ct, request.SellerOfferId);
         if (expected != quote.Amount) throw new ApiException(409, "Цена изменилась. Обновите страницу оплаты и проверьте сумму.");
         var account = await Account(user.Id, ct);
         var deal = new WalletDeal { ProjectId = projectId, BuyerId = user.Id, SellerId = quote.Seller.Id,
             ProjectTitle = quote.Project.Title, Amount = quote.Amount, OfferId = quote.OfferId };
         Record(account, "purchase-reserve", -deal.Amount, deal.Amount, deal.Id);
+        if (request.SellerOfferId is Guid offerId)
+        {
+            var accepted = await db.Messages.SingleAsync(x => x.Id == offerId, ct);
+            accepted.Accepted = true;
+        }
         db.WalletDeals.Add(deal);
         quote.Project.Reserved = true;
         Remember(user.Id, request.RequestId, fingerprint, deal.Id);

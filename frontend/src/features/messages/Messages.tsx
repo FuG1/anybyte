@@ -1,10 +1,10 @@
+import { OfferCard } from "./OfferCard";
 import { Pagination } from "../../shared/ui/Pagination";
 import {
   ArrowRight,
   ArrowUpRight,
   Ban,
   Check,
-  CheckCircle2,
   Flag,
   HelpCircle,
   Lock,
@@ -333,43 +333,7 @@ export function Messages() {
                       <div className="message-date">{date(m.createdAt)}</div>
                     )}
                     <div className="message-bubble">
-                      {m.offer != null && (
-                        <div className="offer-card">
-                          <span>
-                            <Package size={16} />
-                            Предложение цены
-                          </span>
-                          <strong>{money(m.offer)}</strong>
-                          {m.accepted && session.walletEnabled && selected.buyerId === session.user?.id && selected.projectId && <Link to={"/wallet/checkout/" + selected.projectId}>Перейти к тестовой оплате</Link>}
-                          {m.accepted ? (
-                            <span className="offer-accepted">
-                              <CheckCircle2 size={14} />
-                              Цена согласована
-                            </span>
-                          ) : (
-                            selected.sellerId === session.user!.id &&
-                            m.senderId !== session.user!.id &&
-                            !selected.support && (
-                              <button
-                                onClick={async () => {
-                                  try {
-                                    await post("/messages/" + m.id + "/accept");
-                                    setMessages(old => old.map(item => item.id === m.id ? { ...item, accepted: true } : item));
-                                    await load();
-                                    toast(
-                                      "Цена согласована. Обсудите договор и передачу активов.",
-                                    );
-                                  } catch (e) {
-                                    toast((e as Error).message);
-                                  }
-                                }}
-                              >
-                                Принять предложение <Check size={14} />
-                              </button>
-                            )
-                          )}
-                        </div>
-                      )}
+                      {m.offer != null && <OfferCard message={m} chat={selected} reload={load} />}
                       <p>{m.text}</p>
                       <div className="message-time">
                         <span>
@@ -412,7 +376,8 @@ export function Messages() {
                         <input
                           type="number"
                           required
-                          min={1}
+                          min={0.01}
+                          step={0.01}
                           max={100000000}
                           value={offer}
                           onChange={(e) => setOffer(e.target.value)}
@@ -459,8 +424,7 @@ export function Messages() {
                     </div>
                     <div className="compose-footer">
                       {!selected.support &&
-                        selected.project &&
-                        selected.buyerId === session.user!.id && (
+                        selected.project && (
                           <button
                             type="button"
                             onClick={() => setOfferOpen(!offerOpen)}
