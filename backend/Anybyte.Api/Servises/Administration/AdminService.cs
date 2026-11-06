@@ -90,6 +90,8 @@ public sealed class AdminService(
             case "delete":
                 if (!user.Administrator())
                     throw new ApiException(403, "Удаление доступно администратору");
+                if (project.Reserved)
+                    throw new ApiException(409, "Сначала завершите сделку или верните покупателю зарезервированные средства.");
                 project.Deleted = true;
                 if (project.ArchivePath != null)
                 {

@@ -86,6 +86,9 @@ public static class WalletChecks
             await Post(buyer, "checkout/" + project.Id, new { requestId = Guid.NewGuid(), expectedAmount = 80 }, 409);
             await Balance(buyer, 920, 80, "Purchase reserves buyer funds");
             await Balance(seller, 0, 0, "Seller receives nothing before confirmation");
+            check(await admin.Status("/api/admin/projects/" + project.Id, HttpMethod.Post,
+                new { action = "delete", reason = "Moderation during escrow" }) == 409,
+                "A project with reserved funds survives administrative deletion");
             await seller.Json("/api/projects/" + project.Id + "/state/hide", HttpMethod.Post, expected: 409);
             await seller.Json("/api/projects/" + project.Id + "/submit", HttpMethod.Post, expected: 409);
             check((await buyer.Json("/api/projects/" + project.Id)).GetProperty("status").GetString() == "reserved", "Reserved project remains readable");
