@@ -21,4 +21,4 @@ USER app
 ENV ASPNETCORE_HTTP_PORTS=8080
 ENV Demo__Enabled=false
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "Anybyte.Api.dll"].
+ENTRYPOINT ["dotnet", "Anybyte.Api.dll"]
