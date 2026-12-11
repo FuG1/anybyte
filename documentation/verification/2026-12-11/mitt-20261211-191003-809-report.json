@@ -1,0 +1,113 @@
+{
+  "Status": "completed",
+  "Provider": "Selectel Token Factory",
+  "Model": "qwen3.8-27b",
+  "Findings": [
+    {
+      "Severity": "medium",
+      "Category": "correctness",
+      "Title": "Отсутствие изоляции исключений в emit(): сбой одного хендлера блокирует остальные",
+      "Path": "src/index.ts",
+      "StartLine": 106,
+      "EndLine": 110,
+      "Evidence": "\t\t\t\t(handlers as EventHandlerList<Events[keyof Events]>)\n\t\t\t\t\t.slice()\n\t\t\t\t\t.map((handler) => {\n\t\t\t\t\t\thandler(evt!);\n\t\t\t\t\t});",
+      "Explanation": "Метод emit() вызывает хендлеры через .map(), но не оборачивает вызов handler(evt!) в try/catch. Если любой из обработчиков бросит исключение, оно немедленно распространяется наружу: оставшиеся хендлеры того же типа не выполнятся, и wildcard-хендлеры ('*') также не получат событие. Для pub/sub системы это нарушает основной контракт: подписчик A не должен влиять на получение события подписчиком B.",
+      "Impact": "В приложении с несколькими подписчиками (логирование, аналитика, UI-обновления) ошибка в одном обработчике приводит к потере события для всех остальных, что может маскировать баги и нарушать бизнес-логику.",
+      "Recommendation": "Обернуть вызов каждого хендлера в try/catch внутри .map/.forEach: .forEach((handler) => { try { handler(evt!) } catch (err) { console.error(err) } }). Альтернативно — предоставить опцию emit с callback'ом на ошибку или документировать текущее поведение как intentional, если изоляция не требуется.",
+      "Confidence": "high",
+      "Effort": "15 минут: добавить try/catch в два .map() блока (обычный тип и wildcard), обновить тесты."
+    },
+    {
+      "Severity": "medium",
+      "Category": "maintainability",
+      "Title": "CI использует Node 14, достигший End-of-Life в апреле 2023",
+      "Path": ".github/workflows/main.yml",
+      "StartLine": 16,
+      "EndLine": 18,
+      "Evidence": "      - uses: actions/setup-node@v2\n        with:\n          node-version: 14",
+      "Explanation": "GitHub Actions workflow setup-node указывает node-version: 14. Node 14 не получает security patches с апреля 2023. Это означает: возможные уязвимости в рантайме не чинятся, npm может установить несовместимые transitive зависимости, и CI не отражает реальную поддержку современных версий Node. Для публичной библиотеки это создаёт ложное ощущение поддержки устаревшей платформы.",
+      "Impact": "CI может пропускать несовместимости с современными Node (18/20/22), а уязвимости в самом Node 14 не устраняются. Потенциально влияет на пользователей, полагающихся на CI-бейдж как индикатор здоровья.",
+      "Recommendation": "Обновить node-version до 18 или 20 (LTS). Дополнительно добавить matrix тестирования: node-version: [18, 20, 22]. Также обновить actions/checkout@v2 → @v4 и actions/setup-node@v2 → @v4 для актуальных security-патчей.",
+      "Confidence": "high",
+      "Effort": "5 минут: изменение одной строки в YAML + опционально matrix."
+    },
+    {
+      "Severity": "low",
+      "Category": "maintainability",
+      "Title": "Использование .map() для side-effects вместо .forEach()",
+      "Path": "src/index.ts",
+      "StartLine": 107,
+      "EndLine": 110,
+      "Evidence": "\t\t\t\t\t.slice()\n\t\t\t\t\t.map((handler) => {\n\t\t\t\t\t\thandler(evt!);\n\t\t\t\t\t});",
+      "Explanation": "В emit() вызовы handler(evt!) выполняются как побочные эффекты внутри .map(), а возвращаемый массив отбрасывается. Семантически .map() предназначен для трансформации, а для итерации с побочным эффектом корректен .forEach(). Это не баг, но снижает читаемость: разработчик, читая код, ожидает трансформацию и может запутаться. Аналогичная ситуация на строках 115-118 для wildcard-хендлеров.",
+      "Impact": "Минимальное влияние на производительность (создание лишнего массива). Основное — снижение читаемости и потенциальная ошибка при будущем refactoring, когда кто-то начнёт использовать результат .map().",
+      "Recommendation": "Заменить .map((handler) => { handler(evt!) }) на .forEach((handler) => { handler(evt!) }) в обоих местах emit(). Это уберёт создание промежуточного массива и сделает намерение явным.",
+      "Confidence": "high",
+      "Effort": "2 минуты: замена .map на .forEach в двух местах."
+    },
+    {
+      "Severity": "low",
+      "Category": "maintainability",
+      "Title": "Анти-паттерн >>> 0 для обработки indexOf() в off()",
+      "Path": "src/index.ts",
+      "StartLine": 84,
+      "EndLine": 86,
+      "Evidence": "\t\t\tif (handlers) {\n\t\t\t\tif (handler) {\n\t\t\t\t\thandlers.splice(handlers.indexOf(handler) >>> 0, 1);",
+      "Explanation": "Выражение handlers.indexOf(handler) >>> 0 преобразует -1 (хендлер не найден) в 4294967295, при котором splice() ничего не удаляет. Функционально работает, но намерение непонятно: читатель должен знать, что splice за пределами длины массива — no-op. Явная проверка if (idx !== -1) более прозрачна и не зависит от impl-detail массивов.",
+      "Impact": "Нет функциональной проблемы. Риск: при refactoring или изменении логики splice-поведения может возникнуть silent bug. Снижает читаемость для новых участников.",
+      "Recommendation": "Заменить на: const idx = handlers.indexOf(handler); if (idx !== -1) handlers.splice(idx, 1). Это явнее выражает намерение и не зависит от поведения >>> 0.",
+      "Confidence": "high",
+      "Effort": "2 минуты: замена одной строки."
+    }
+  ],
+  "Summaries": [
+    "Mitt — крошечный event emitter (124 строки ядра). Ядро функционально корректно для базовых сценариев, но emit() не изолирует исключения хендлеров, CI использует Node 14 (EOL), отсутствует lockfile, и есть мелкие стилистические проблемы (.map() для side-effects, анти-паттерн >>> 0). Общий уровень зрелости: библиотека стабильная, но инфраструктура устарела."
+  ],
+  "Recommendations": [
+    "Добавить package-lock.json или yarn.lock — без lockfile сборки не воспроизводимы, а transitive зависимости могут «уехать».",
+    "Обновить устаревшие devDependencies: eslint ^7 → ^8 или ^9, typescript ^4.9 → ^5.x, mocha ^8 → ^10. Это снизит поверхность уязвимостей в toolchain.",
+    "Обновить GitHub Actions: checkout@v2→v4, setup-node@v2→v4; добавить matrix для Node 18/20/22.",
+    "Документировать поведение emit() при исключении в хендлере (текущее: сбой останавливает всё) или добавить try/catch с console.error."
+  ],
+  "Assumptions": [
+    "Код не запускался; выводы основаны на статическом анализе. Поведение splice() при индексе за пределами массива подтверждено спецификацией ECMAScript.",
+    "Отсутствие lockfile подтверждено метаданными пакета (lockfile: false), но файл мог существовать локально и не быть переданным.",
+    "Node 14 EOL-статус актуален на момент анализа; конкретные CVE в Node 14 не проверялись.",
+    "Библиотека предназначена для браузерной среды (IE9+), но CI и тесты работают в Node — поведение может различаться в edge cases."
+  ],
+  "Errors": [],
+  "CompletedBatches": 1,
+  "TotalBatches": 1,
+  "ReviewedFiles": 8,
+  "ReviewedCharacters": 21037,
+  "EligibleFiles": 8,
+  "ExcludedFiles": 5,
+  "TruncatedFiles": 0,
+  "RedactedLines": 0,
+  "ReviewedPaths": [
+    "LICENSE",
+    "README.md",
+    "package.json",
+    "test/index_test.ts",
+    "test/test-types-compilation.ts",
+    ".github/workflows/compressed-size.yml",
+    ".github/workflows/main.yml",
+    "src/index.ts"
+  ],
+  "ReviewedRanges": [
+    "LICENSE:1–22",
+    "README.md:1–120",
+    "README.md:121–206",
+    "package.json:1–86",
+    "test/index_test.ts:1–120",
+    "test/index_test.ts:121–205",
+    "test/test-types-compilation.ts:1–79",
+    ".github/workflows/compressed-size.yml:1–13",
+    ".github/workflows/main.yml:1–26",
+    "src/index.ts:1–120",
+    "src/index.ts:121–124"
+  ],
+  "SnapshotSha256": "306bc684fafb991ceff63212e352589e22f890a9d4e357a352c4d4bcfe0ff374",
+  "RejectedFindings": 0,
+  "ReasoningCharacters": 0
+}

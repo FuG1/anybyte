@@ -1,0 +1,106 @@
+{
+  "Status": "completed",
+  "Provider": "Selectel Token Factory",
+  "Model": "qwen3.8-27b",
+  "Findings": [
+    {
+      "Severity": "medium",
+      "Category": "security",
+      "Title": "Переход по прототипной цепочке через user-controlled key path",
+      "Path": "index.js",
+      "StartLine": 3,
+      "EndLine": 5,
+      "Evidence": "\tfor (p = 0; p < key.length; p++) {\n\t\tobj = obj ? obj[key[p]] : undef;\n\t}",
+      "Explanation": "Функция dlv не фильтрует специальные ключи __proto__, constructor, prototype. Если ключевой путь контролируется атакующим (например, из URL-параметра или body запроса), вызов dlv(obj, '__proto__.constructor') вернёт ссылку на Function, dlv(obj, 'constructor') — Object. Это раскрытие внутренней структуры объекта и потенциальный вектор для дальнейших атак (например, чтение прототипных свойств). Библиотека позиционируется как «safe getter», но «безопасность» ограничена только отсутствием исключений, а не изоляцией от прототипа.",
+      "Impact": "При использовании с недоверенным keypath атакующий может читать свойства прототипной цепочки (например, __proto__.toString, constructor.name), получая информацию об окружении. В server-side сценариях это утечка метаинформации.",
+      "Recommendation": "Добавить проверку каждого сегмента key[p]: if (key[p] === '__proto__' || key[p] === 'constructor' || key[p] === 'prototype') { obj = undef; break; }. Либо использовать Object.create(null) для промежуточных значений или Object.hasOwn / Reflect.get с проверкой. Альтернативно — документировать, что библиотека не защищает от прототипного доступа, и оставить решение приложению. Проверка: доработать test.js кейсом check('__proto__.constructor', undefined).",
+      "Confidence": "medium",
+      "Effort": "3–5 строк в index.js + 2–3 тестовых кейса; оценка 15–20 минут"
+    },
+    {
+      "Severity": "low",
+      "Category": "dependencies",
+      "Title": "Отсутствие lockfile: небудулируемая сборка",
+      "Path": "package.json",
+      "StartLine": 27,
+      "EndLine": 29,
+      "Evidence": "  \"devDependencies\": {\n    \"microbundle\": \"^0.11.0\"\n  }",
+      "Explanation": "Единственный devDependency объявлен с caret-диапазоном (^0.11.0), в репозитории нет package-lock.json. При каждом npm install / npm ci может подтянуться разная версия microbundle, что делает сборку dist/*.js непостоянной. Для публичного пакета это влияет на воспроизводимость артефактов и усложняет отладку регрессий.",
+      "Impact": "Сборка может воспроизвести другой бандл при обновлении зависимостей, что затрудняет бинарное сравнение релизов и отладку. В крайнем случае — несовместимый с API microbundle.",
+      "Recommendation": "Закоммитить package-lock.json в репозиторий (или использовать npm ci в CI). Уточнить, что microbundle нужен только для build, а не runtime. Альтернатива — зафиксировать точную версию: version вместо ^0.11.0. Проверка: npm ci && npm run build дважды подряд, diff dist/.",
+      "Confidence": "high",
+      "Effort": "npm install (создаст lockfile) + git add package-lock.json; 5 минут"
+    },
+    {
+      "Severity": "low",
+      "Category": "maintainability",
+      "Title": "Deprecated lifecycle-хук prepublish",
+      "Path": "package.json",
+      "StartLine": 11,
+      "EndLine": 11,
+      "Evidence": "    \"prepublish\": \"npm run build\",",
+      "Explanation": "С npm v7+ хук prepublish больше не вызывается при npm install, но при npm publish всё ещё работает. В более старых версиях npm (≤6) prepublish выполнялся при каждом npm install, что могло вызывать непреднамеренную сборку. Рекомендуемый хук для предпубликационной сборки — prepublishOnly. Использование устаревшего хука создаёт путаницу в поведении при разных версиях npm.",
+      "Impact": "Возможное некорректное поведение при npm install в legacy-окружениях; непонятная семантика для новых contributors. Функционального воздействия на пользователей пакета нет.",
+      "Recommendation": "Заменить prepublish на prepublishOnly: в scripts заменить строку на prepublishOnly: npm run build. Убедиться, что release-скрипт (строка 13) уже явно вызывает npm run build, что делает хук избыточным для publish. Проверка: npm publish --dry-run.",
+      "Confidence": "high",
+      "Effort": "1 строка в package.json; 5 минут"
+    },
+    {
+      "Severity": "low",
+      "Category": "maintainability",
+      "Title": "Устаревший CI: Travis CI отключён, Node 6 EOL",
+      "Path": ".travis.yml",
+      "StartLine": 1,
+      "EndLine": 3,
+      "Evidence": "language: node_js\nnode_js:\n  - 6",
+      "Explanation": "Travis CI прекратил бесплатные сборки для open-source репозиториев в 2021 году; конфигурация .travis.yml не работает. Node.js 6 находится в EOL с апреля 2019 и не получает patches. Реальный CI отсутствует, что означает отсутствие автоматической проверки тестов при push/pull request. Тестовый скрипт npm test существует, но не запускается автоматически.",
+      "Impact": "Регрессии не обнаруживаются автоматически. Новое коммьюнити может полагаться на неработающий CI-бейдж в README (строка 1). Пакет тестируется только вручную перед релизом.",
+      "Recommendation": "Перенести CI на GitHub Actions (.github/workflows/ci.yml) с матрицей современных версий Node (18, 20, 22). Удалить .travis.yml. Обновить бейдж в README. Проверка: push в ветку, убедиться что workflow прогнали тесты.",
+      "Confidence": "high",
+      "Effort": "Создать workflow-файл (~15 строк), удалить .travis.yml, обновить README; 20–30 минут"
+    }
+  ],
+  "Summaries": [
+    "Пакет dlv — компактный getter для dot-notation пути в объекте (120 байт). Основной код корректен и покрыт тестами. Выявлены: возможность обхода прототипного цепочки через управляемый ключевой путь, отсутствие lockfile для воспроизводимости сборки, устаревший CI (Travis CI + Node 6) и deprecated lifecycle-хук prepublish. Критических уязвимостей нет; проблемы относятся к зоне «безопасность при использовании с недоверенным ключом» и гигиене проекта."
+  ],
+  "Recommendations": [
+    "Добавить защиту от прототипного доступа (__proto__, constructor, prototype) в index.js при использовании библиотеки с недоверенным keypath.",
+    "Закоммитить package-lock.json и зафиксировать версию microbundle для воспроизводимой сборки.",
+    "Заменить deprecated prepublish на prepublishOnly в package.json.",
+    "Перенести CI с Travis CI на GitHub Actions и обновить поддержку до актуальных версий Node.js.",
+    "Добавить тестовые кейсы для edge-case: числовой key, пустой массив key, key с пробелами и спецсимволами."
+  ],
+  "Assumptions": [
+    "Пакет dlv используется как клиентская/server-side библиотека; контекст использования (user-controlled keypath) определяет актуальность прототипного finding.",
+    "dist/ файлы (дистрибутивные артефакты) не переданы для анализа; выводы ограничены исходником index.js.",
+    "Node.js 6 в .travis.yml может указывать на минимальную поддерживаемую версию, но актуальность не подтверждена.",
+    "Поле [REDACTED] не обнаружено в переданных файлах; секреты не рассматривались.",
+    "Код не запускался; выводы о поведении (например, дlv(obj, 5) возвращает obj) требуют верификации в рантайме."
+  ],
+  "Errors": [],
+  "CompletedBatches": 1,
+  "TotalBatches": 1,
+  "ReviewedFiles": 5,
+  "ReviewedCharacters": 4924,
+  "EligibleFiles": 5,
+  "ExcludedFiles": 1,
+  "TruncatedFiles": 0,
+  "RedactedLines": 0,
+  "ReviewedPaths": [
+    "README.md",
+    "package.json",
+    "test.js",
+    ".travis.yml",
+    "index.js"
+  ],
+  "ReviewedRanges": [
+    "README.md:1–77",
+    "package.json:1–31",
+    "test.js:1–78",
+    ".travis.yml:1–4",
+    "index.js:1–8"
+  ],
+  "SnapshotSha256": "380e0217d31ff4adef517267d839d445bdb11b91e9db784f6d0232cc37e54761",
+  "RejectedFindings": 0,
+  "ReasoningCharacters": 0
+}

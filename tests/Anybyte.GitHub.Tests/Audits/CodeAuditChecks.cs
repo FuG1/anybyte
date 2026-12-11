@@ -41,6 +41,11 @@ public static class CodeAuditChecks
             check(http.Timeout == Timeout.InfiniteTimeSpan, "Named AI client has no hidden 60-second deadline competing with request cancellation");
         }
         var input = RepositoryCodeReader.Read(Fixture, settings);
+        var citationSchema = CodeAuditSchema.ForChunks(input.Chunks).GetProperty("properties").GetProperty("findings")
+            .GetProperty("items").GetProperty("properties").GetProperty("evidence").GetProperty("enum");
+        check(citationSchema.EnumerateArray().All(q => input.Chunks.Any(c => c.Content.Contains(q.GetString()!, StringComparison.Ordinal)))
+            && citationSchema.EnumerateArray().Any(q => q.GetString()!.Contains("db.projects.find")),
+            "Constrained evidence quotes come from real source lines and retain useful code");
         var source = string.Join('\n', input.Chunks.Select(x => x.Content));
         check(source.Contains("db.projects.find") && input.Chunks.Any(x => x.Path == "src/controllers/projects.ts" && x.StartLine == 1), "Code reader includes real source with stable repository paths and line numbers");
         check(!source.Contains("PRIVATE_") && !source.Contains("sk-example") && input.RedactedLines > 0, "Sensitive files and credential assignments are removed before provider input");

@@ -1,0 +1,365 @@
+PASS: Browser cancellation is not logged as a server failure: TaskCanceledException
+PASS: Browser cancellation is not logged as a server failure: OperationCanceledException
+PASS: Cancellation without an aborted HTTP request remains an observable error
+PASS: Error handler does not write JSON after the browser disconnected
+PASS: Disconnect during an error response does not leak another cancellation exception
+PASS: SMTP diagnostics classify AuthenticationException/authentication without leaking provider responses
+PASS: SMTP diagnostics classify SmtpCommandException/authentication without leaking provider responses
+PASS: SMTP diagnostics classify SslHandshakeException/tls without leaking provider responses
+PASS: SMTP diagnostics classify AuthenticationException/tls without leaking provider responses
+PASS: SMTP diagnostics classify OperationCanceledException/timeout without leaking provider responses
+PASS: SMTP diagnostics classify TimeoutException/timeout without leaking provider responses
+PASS: SMTP diagnostics classify SocketException/dns without leaking provider responses
+PASS: SMTP diagnostics classify SocketException/timeout without leaking provider responses
+PASS: SMTP diagnostics classify SocketException/network without leaking provider responses
+PASS: SMTP diagnostics classify SmtpCommandException/sender-rejected without leaking provider responses
+PASS: SMTP diagnostics classify SmtpCommandException/recipient-rejected without leaking provider responses
+PASS: SMTP diagnostics classify SmtpCommandException/message-rejected without leaking provider responses
+PASS: SMTP diagnostics classify IOException/connection-closed without leaking provider responses
+PASS: SMTP diagnostics classify Exception/unexpected without leaking provider responses
+PASS: Security email has the same copyable code in HTML and text without exposing it in the subject: register
+PASS: MIME round-trip preserves Cyrillic, text fallback and an inline PNG logo: register
+PASS: Security email has the same copyable code in HTML and text without exposing it in the subject: login
+PASS: MIME round-trip preserves Cyrillic, text fallback and an inline PNG logo: login
+PASS: Security email has the same copyable code in HTML and text without exposing it in the subject: change-password
+PASS: MIME round-trip preserves Cyrillic, text fallback and an inline PNG logo: change-password
+PASS: Security email has the same copyable code in HTML and text without exposing it in the subject: change-email-old
+PASS: MIME round-trip preserves Cyrillic, text fallback and an inline PNG logo: change-email-old
+PASS: Security email has the same copyable code in HTML and text without exposing it in the subject: change-email-new
+PASS: MIME round-trip preserves Cyrillic, text fallback and an inline PNG logo: change-email-new
+PASS: Security email has the same copyable code in HTML and text without exposing it in the subject: enrol-confirm
+PASS: MIME round-trip preserves Cyrillic, text fallback and an inline PNG logo: enrol-confirm
+PASS: Login, password and email confirmation messages have distinct subjects
+PASS: Email template rejects non-code markup instead of injecting it into HTML
+PASS: Trusted proxy restores HTTPS and client IP without accepting forwarded host
+PASS: Untrusted clients cannot spoof HTTPS or rate-limit IP through headers
+PASS: Without explicit proxy configuration forwarded headers are ignored
+PASS: Mismatched forwarded header chains are rejected
+PASS: Only the immediate proxy hop is consumed
+PASS: Proxy configuration rejects non-specific or invalid IP: 0.0.0.0
+PASS: Proxy configuration rejects non-specific or invalid IP: ::
+PASS: Proxy configuration rejects non-specific or invalid IP: invalid-address
+PASS: Existing administrators are not silently promoted during startup
+PASS: Bootstrap appoints the explicitly configured existing account without resetting its credentials
+PASS: Bootstrap is one-time and cannot replace an existing owner on restart
+PASS: Complete GitHub configuration enables OAuth
+PASS: Client ID alone does not enable OAuth
+PASS: Missing configuration redirects to a readable error
+PASS: Unlinked profile exposes only safe connection settings
+PASS: Connection settings require authentication
+PASS: OAuth sends random state and S256 challenge
+PASS: OAuth exchanges code with matching PKCE verifier and redirects to profile
+PASS: OAuth links the existing Anybyte account
+PASS: Session DTO never exposes GitHub credentials
+PASS: Tokens are encrypted in EF storage
+PASS: Previously encrypted tokens remain readable without a database migration
+PASS: Callback cannot be replayed after OAuth cookie is consumed
+PASS: State mismatch is rejected
+PASS: User cancellation produces a friendly error
+PASS: Expired OAuth state is rejected
+PASS: The same GitHub cannot link to a different Anybyte account
+PASS: Relinking cannot silently replace the seller's GitHub identity
+PASS: Repository picker reads subsequent GitHub pages
+PASS: Picker includes private repositories and excludes read-only collaborators
+PASS: Language percentages come from GitHub byte counts
+PASS: Stack comes from manifests in the pinned repository snapshot
+PASS: Connecting a private source does not publish its listing or code
+PASS: Connecting requires push or admin permission
+PASS: Revoked GitHub access requests reconnection
+PASS: Concurrent requests rotate an expired token exactly once
+PASS: GitHub login reuses the linked Anybyte account
+PASS: Seller can disconnect GitHub while retaining password login
+PASS: Disconnected account no longer accesses repositories
+PASS: GitHub-only accounts cannot disconnect their sole login method
+PASS: Switching Anybyte accounts during OAuth is rejected
+PASS: Provider errors do not leak secrets or raw descriptions
+PASS: Expired authorization code has an actionable message
+PASS: Safe actionable mapping for GitHub token error: incorrect_client_credentials
+PASS: Safe actionable mapping for GitHub token error: redirect_uri_mismatch
+PASS: Safe actionable mapping for GitHub token error: bad_refresh_token
+PASS: Safe actionable mapping for GitHub token error: unverified_user_email
+PASS: Safe actionable mapping for GitHub token error: UNTRUSTED_PROVIDER_CODE
+PASS: Anonymous visitors cannot change roles
+PASS: Users cannot promote themselves
+PASS: Moderators cannot assign moderators
+PASS: Role endpoint cannot grant administrator privileges
+PASS: Own and other administrator roles cannot be changed
+PASS: A meaningful reason is required for role changes
+PASS: Blocked users cannot be appointed moderators
+PASS: Unknown user cannot receive a role
+PASS: Role changes require an anti-forgery token
+PASS: Administrator appoints a moderator in persistent storage
+PASS: Appointment audit records actor, target, transition and reason
+PASS: The affected user receives a role notification
+PASS: Stale or duplicate role changes are rejected
+PASS: Old session is invalidated after appointment
+PASS: A new session receives moderator access
+PASS: Appointed moderators cannot manage roles
+PASS: Role updates check the version shown to the administrator
+PASS: Revocation removes staff access from old and new sessions
+PASS: Revocation is persisted and rejected changes create no duplicate audit entries
+PASS: Administrator can revoke a blocked moderator's role
+PASS: Owner inherits staff access to the administration panel
+PASS: Administrators, moderators and users cannot grant privileged roles
+PASS: Moderator management cannot bypass owner protection
+PASS: Last active owner cannot be demoted or blocked; blocked owners do not count as a backup
+PASS: Owner appoints an administrator and old sessions are invalidated
+PASS: Appointed administrator does not inherit owner privileges
+PASS: Revoked administrator loses staff access and access to assigned support conversations
+PASS: Administrator changes are audited and the affected account is notified
+PASS: Owner can appoint a second active owner
+PASS: A blocked backup cannot permit removal of the final active owner
+PASS: Concurrent self-demotions leave one active owner
+PASS: Active-owner invariant holds after simultaneous role changes
+PASS: Concurrent cross-demotions recheck the acting owner's rights after acquiring the lock
+PASS: Concurrent privileged requests cannot remove all active owners
+PASS: Ban changes require administrator rights, explicit status, valid duration and meaningful reason
+PASS: Existing cookie remains signed in and exposes private ban reason and exact UTC expiry
+PASS: Authenticated blocked API requests return a recognizable restriction response
+PASS: A preserved banned session cannot use messaging, repository access, staff or registration endpoints
+PASS: Ban details are not disclosed to guests or incorrect passwords
+PASS: Correct password signs in a banned user to view the restriction screen
+PASS: Banned users can sign out normally
+PASS: Linked GitHub OAuth also signs in a banned user to show the reason and term
+PASS: Temporary ban remains active immediately before expiry
+PASS: At the expiry instant API access restores without a new login
+PASS: Automatic expiry restores authenticated actions and public project visibility
+PASS: Expiry is logged once and notifies the account
+PASS: Background expiry service restores access independently of a user request
+PASS: Indefinite bans never expire automatically
+PASS: Manual unban restores the existing session too
+PASS: Existing schema upgrades idempotently, preserves accounts and exposes historical indefinite ban reasons
+PASS: Request, analysis, job and lease deadlines are consistent and allow a slow Selectel response
+PASS: Named AI client has no hidden 60-second deadline competing with request cancellation
+PASS: Constrained evidence quotes come from real source lines and retain useful code
+PASS: Code reader includes real source with stable repository paths and line numbers
+PASS: Sensitive files and credential assignments are removed before provider input
+PASS: Private keys and known token patterns are masked without shifting line numbers
+PASS: Source budget is enforced and partial file coverage is reported
+PASS: Code audit rejects unsafe ZIP paths without extracting or executing files
+PASS: AI response becomes a finding only with a real source citation
+PASS: Selectel request uses streaming Chat Completions with explicit model and schema prompt, without Responses-only fields or tools
+PASS: Balanced Qwen audit enables medium reasoning with a 16384-token budget for analysis and final JSON
+PASS: Provider receives a bounded JSON schema to reserve output budget for a complete report
+PASS: Provider-constrained citations can choose only chunk IDs present in this request
+PASS: Outbound payload contains code and excludes fixture secrets
+PASS: Report names Selectel and never persists model reasoning_content
+PASS: Only a character count of reasoning is retained, never the private reasoning text
+PASS: Explicit fast mode disables thinking and omits reasoning effort
+PASS: Qwen-specific thinking controls are not sent to unrelated models
+PASS: A fenced JSON answer is validated without accepting surrounding model prose
+PASS: A model's incorrect line number is resolved only by a unique exact quote in the specified real chunk
+PASS: Ambiguous quotes cannot repair an invalid model citation
+PASS: Invented evidence is rejected: bad-path
+PASS: Invented evidence is rejected: bad-quote
+PASS: Fragmented UTF-8 SSE response produces verified findings without persisting model reasoning
+PASS: Provider failure has safe fallback: http-error
+PASS: Provider failure has safe fallback: malformed
+PASS: Provider failure has safe fallback: bad-schema
+PASS: Provider failure has safe fallback: oversized-summary
+PASS: Provider failure has safe fallback: refusal
+PASS: Provider failure has safe fallback: incomplete
+PASS: Provider failure has safe fallback: timeout
+PASS: Provider failure has safe fallback: tool-call
+PASS: Provider failure has safe fallback: stream-broken
+PASS: Provider failure has safe fallback: stream-length
+PASS: Provider failure has safe fallback: stream-tool-call
+PASS: A valid empty finding list remains distinct from unavailable AI
+PASS: Disabled AI never sends source externally
+PASS: Legacy credentials without explicit Selectel configuration are never sent to a new provider
+PASS: Partial provider failure preserves accepted findings and counts only reviewed coverage
+PASS: A terminal provider rejection stops remaining batches instead of repeatedly sending paid requests
+PASS: Legacy metadata consent cannot authorize source-code transfer
+PASS: A stale client without Selectel-specific consent cannot start source transfer
+PASS: Another user cannot start a code audit on this project
+PASS: API to persisted queue to source review to private report works end to end
+PASS: Public project DTO never exposes code evidence or private report paths
+PASS: Detailed source report is restricted to the audit author
+PASS: Audit without source consent stays local and static
+PASS: Previously queued metadata consent never grants source-code access after upgrade
+PASS: Previously queued consent for another provider cannot send source to Selectel
+PASS: Provider rejection preserves the real static report and records AI failure
+PASS: Email schema upgrade is repeatable and preserves existing database rows
+PASS: Incorrect password sends no email
+PASS: Correct password starts a challenge without exposing its secret
+PASS: Password alone does not issue an authenticated session
+PASS: Six-digit login code is sent to the account address
+PASS: A code from another browser cannot be redeemed without its bound cookie
+PASS: Code confirmation rejects requests without CSRF protection
+PASS: Database stores a keyed code digest and browser digest, never the plaintext code
+PASS: Resend is rate limited per account
+PASS: Fresh code creates the authenticated session
+PASS: A successful code cannot be replayed
+PASS: Correct password starts a challenge without exposing its secret
+PASS: Password alone does not issue an authenticated session
+PASS: Changing a password requires the current password
+PASS: Password remains unchanged until confirmation; pending change is protected at rest
+PASS: Password change reissues this session and revokes other devices
+PASS: Old password no longer authenticates after the confirmed change
+PASS: Email change first sends a code to the old address
+PASS: Old-address proof sends a separate code to the new address without changing the account yet
+PASS: Email changes only after both addresses have been confirmed
+PASS: Email change also revokes previously valid sessions on other devices
+PASS: Correct password starts a challenge without exposing its secret
+PASS: Password alone does not issue an authenticated session
+PASS: Five incorrect attempts invalidate even the correct code
+PASS: Correct password starts a challenge without exposing its secret
+PASS: Password alone does not issue an authenticated session
+PASS: An expired code cannot create a session
+PASS: SMTP failure fails closed without a login session
+PASS: Enabled email authentication cannot silently fall back when SMTP is unconfigured
+PASS: New registration receives a welcome email rather than a returning-user greeting
+PASS: Registration also waits for proof of the email address
+PASS: Resending a registration code keeps the welcome template
+PASS: GitHub OAuth cannot bypass enabled email verification
+PASS: GitHub accounts with a synthetic email must enrol a real address
+PASS: Verified email enrolment preserves a passwordless GitHub account
+PASS: GitHub-only users can set a first password with email proof
+PASS: Email change cannot take an address belonging to another account
+PASS: Correct password starts a challenge without exposing its secret
+PASS: Password alone does not issue an authenticated session
+PASS: Banned users see their restriction after email verification; verification does not lift it
+PASS: Correct password starts a challenge without exposing its secret
+PASS: Password alone does not issue an authenticated session
+PASS: A later login to the registered account receives the returning-user email
+PASS: Concurrent confirmation consumes a code exactly once
+PASS: Correct password starts a challenge without exposing its secret
+PASS: Password alone does not issue an authenticated session
+PASS: Logout cancels pending email verification as well as the login session
+PASS: Unknown address gets the same public response without a recovery email
+PASS: Recovery code sent to the stored address
+PASS: Verified reset code alone does not authenticate
+PASS: Setting the new password signs in the verified user
+PASS: Password recovery revokes other signed-in sessions
+PASS: Correct password starts a challenge without exposing its secret
+PASS: Password alone does not issue an authenticated session
+PASS: Recovered password works through normal sign-in
+PASS: Catalog combines case-insensitive multiword Cyrillic search with indexed tags and price filters
+PASS: Catalog pages have stable ordering without duplicate rows
+PASS: Invalid catalog parameters are rejected instead of silently returning unrelated results
+PASS: Concurrent repeated views from one account count once
+PASS: Seller resume and resubmission cannot bypass a moderation restriction
+PASS: Explicit moderator approval restores the restricted listing
+PASS: Cursor traverses the complete chat history without skipping equal timestamps
+PASS: Chat search includes the other participant before pagination
+PASS: Admin list is bounded while aggregate counts cover all users
+PASS: Dashboard pagination preserves totals for all projects
+PASS: Concurrent acceptance commits one agreement and rejects the duplicate
+PASS: Accepting an offer creates exactly one agreement message
+PASS: An offer cannot be accepted in a closed chat
+PASS: Concurrent audit requests create exactly one active job
+PASS: Audit quota remains enforced after duplicate request protection
+PASS: Retrying registration after SMTP failure cannot replace credentials before email verification
+PASS: Mail owner can finish a previously failed registration with their own credentials
+PASS: Verified account cannot be overwritten by registration or accessed with the abandoned password
+PASS: Legacy migration adoption preserves rows and keeps previous moderator hides restricted
+PASS: Migration backfill rebuilds normalized search and technology tags
+PASS: Optimistic concurrency prevents a stale project update from overwriting changes
+PASS: Audit failure after static inspection does not persist partial project changes
+PASS: File cleanup refuses paths outside the upload directory
+PASS: PostgreSQL migration script includes full-text index, account changes and idempotent guards (no live PostgreSQL execution)
+PASS: Migration adoption refuses an unknown legacy schema instead of marking it as compatible
+PASS: Search defaults to exact title, title terms, technology, summary, then description rather than popularity
+PASS: Exact results do not mix in typo-only results
+PASS: Explicit popularity overrides relevance
+PASS: Russian inflections match across title and body on both database providers
+PASS: All query terms can match across title and technology
+PASS: Technology or language aliases are searchable: postgres
+PASS: Technology or language aliases are searchable: PostgreSQL
+PASS: Technology or language aliases are searchable: node.js
+PASS: Technology or language aliases are searchable: nodejs
+PASS: Technology or language aliases are searchable: .NET
+PASS: Technology or language aliases are searchable: dotnet
+PASS: Technology or language aliases are searchable: C#
+PASS: Technology or language aliases are searchable: csharp
+PASS: C++ and C# remain separate technologies
+PASS: Short tokens are not expanded into unrelated technologies
+PASS: A final title or technology prefix supports incomplete typing
+PASS: Transposed letters find title and technology matches without exposing hidden, sold, deleted or pending projects
+PASS: Typo fallback preserves combined stack, language, price, stage and category filters
+PASS: Typo fallback cannot escape a price filter
+PASS: Anonymous favorites cannot leak fuzzy search candidates
+PASS: Fuzzy search excludes a blocked seller
+PASS: Every word remains required during typo fallback
+PASS: Nonmatching, punctuation or stopword-only input does not return the entire catalog: !!!
+PASS: Nonmatching, punctuation or stopword-only input does not return the entire catalog: для и на
+PASS: Nonmatching, punctuation or stopword-only input does not return the entire catalog: %'|&:*
+PASS: Nonmatching, punctuation or stopword-only input does not return the entire catalog: zzzzzzzzzz
+PASS: Query complexity is bounded before issuing database search
+PASS: Relevance pagination has stable totals and disjoint pages
+PASS: Editing dependencies replaces the search document instead of retaining stale technology matches
+PASS: Search backfill preserves old projects and is idempotent on restart
+PASS: A failed ZIP replacement preserves the previous archive and rolls back the deletion queue
+PASS: Successful ZIP replacement commits the new reference before scheduling old-file deletion
+PASS: Cleanup retains an archive while its project has an active audit
+PASS: Cleanup removes committed old files and aged generated orphans while preserving current and unknown files
+PASS: Avatar reference and file persist beyond the upload request
+PASS: Avatar is publicly accessible and re-encoded as JPEG
+PASS: Public profile exposes the persisted avatar URL
+PASS: Another account receives the avatar in the chat list after upload
+PASS: Another account receives the avatar in the selected chat after upload
+PASS: Another account receives the seller avatar on the project page after upload
+PASS: Another account receives the seller avatar in project lists after upload
+PASS: Another signed-in account can download the avatar image
+PASS: Invalid, empty and oversized uploads preserve the previous avatar
+PASS: Avatar upload requires CSRF protection
+PASS: Another account receives the avatar in the chat list after replacement
+PASS: Another account receives the avatar in the selected chat after replacement
+PASS: Another account receives the seller avatar on the project page after replacement
+PASS: Another account receives the seller avatar in project lists after replacement
+PASS: Replacing an avatar revokes access to the unused old image
+PASS: Unused avatar is queued for disk cleanup and no longer consumes upload quota
+PASS: Removing an avatar restores initials in API responses
+PASS: Another account receives the avatar in the chat list after removal
+PASS: Another account receives the avatar in the selected chat after removal
+PASS: Another account receives the seller avatar on the project page after removal
+PASS: Another account receives the seller avatar in project lists after removal
+PASS: Removing an avatar preserves images referenced by saved projects
+PASS: Unpublished project images remain private after avatar removal
+PASS: Avatar support does not publish unrelated media uploads
+PASS: Session advertises enabled test wallet
+PASS: Wallet mutation requires CSRF
+PASS: Concurrent duplicate top-up credits once
+PASS: Checkout uses the buyer's accepted offer
+PASS: Checkout retry returns the same deal
+PASS: Purchase reserves buyer funds
+PASS: Seller receives nothing before confirmation
+PASS: A project with reserved funds survives administrative deletion
+PASS: Reserved project remains readable
+PASS: Reserved project leaves catalog
+PASS: Concurrent confirmation consumes reserve once
+PASS: Confirmation credits seller exactly once
+PASS: Completed test purchase marks project sold
+PASS: Withdrawal retry creates one request
+PASS: Pending withdrawal reserves funds
+PASS: Administrator completes fake payout once
+PASS: Rejected withdrawal restores funds
+PASS: Owner can cancel pending withdrawal
+PASS: Concurrent withdrawals cannot overspend available funds
+PASS: Failed concurrent withdrawal leaves no partial changes
+PASS: Buyer cancellation before delivery refunds all funds
+PASS: Admin resolves delivered deal with full refund
+PASS: Refund releases project for another purchase
+PASS: Two buyers cannot reserve the same project
+PASS: Seller refund restores original buyer balance after competing checkouts
+PASS: Seller refund restores competing buyer balance
+PASS: Accepting a seller offer reserves its exact amount
+PASS: Retry of a seller offer cannot reserve twice
+PASS: Blocked counterparty cannot obtain checkout quote
+PASS: Durable journal reconciles with stored wallet balance
+PASS: Administrative refunds leave an audit record
+PASS: Checkout, preview and mismatched confirmation never transfer a repository
+PASS: GitHub rejection leaves seller able to retry
+PASS: Repository transfer targets the confirmed account once and verifies its GitHub ownership before settlement
+PASS: Buyer receives a permanent cabinet record after confirmation
+PASS: Dashboard download mode: none
+PASS: Delivered archive honors listing consent: none
+PASS: Dashboard download mode: manual
+PASS: Delivered archive honors listing consent: manual
+PASS: Dashboard download mode: instant
+PASS: Delivered archive honors listing consent: instant
+PASS: A hidden message is redacted in the participant's chat
+PASS: Moderation keeps the evidence and clarification history
+PASS: Owner rejection keeps the project and completes the associated report
+PASS: Moderator ban applies to a regular account with the chosen duration
+GitHub, HTTP cancellation, roles, code audit and email security: 364 checks passed. GitHub, AI and email providers were simulated; no live provider claim.

@@ -1,0 +1,1240 @@
+{
+  "date": "2026-12-11",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "catalogRecords": 9,
+  "database": "local configured instance; not a production capacity estimate",
+  "criteria": {
+    "p95_ms": 500,
+    "unexpectedErrorRateMax": 0.01
+  },
+  "runs": [
+    {
+      "clients": 1,
+      "requests": 100,
+      "seconds": 2.030916900000193,
+      "requestsPerSecond": 49.238843795130414,
+      "p50_ms": 22.518,
+      "p95_ms": 32.147,
+      "statuses": {
+        "200": 100
+      },
+      "errorRate": 0.0,
+      "raw": [
+        {
+          "request": 0,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 9.551
+        },
+        {
+          "request": 1,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 48.105
+        },
+        {
+          "request": 2,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 23.238
+        },
+        {
+          "request": 3,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 26.107
+        },
+        {
+          "request": 4,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 31.917
+        },
+        {
+          "request": 5,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 30.015
+        },
+        {
+          "request": 6,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 8.682
+        },
+        {
+          "request": 7,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 22.391
+        },
+        {
+          "request": 8,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 30.385
+        },
+        {
+          "request": 9,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 31.15
+        },
+        {
+          "request": 10,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 31.303
+        },
+        {
+          "request": 11,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 30.488
+        },
+        {
+          "request": 12,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 32.527
+        },
+        {
+          "request": 13,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 8.606
+        },
+        {
+          "request": 14,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 7.472
+        },
+        {
+          "request": 15,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 7.034
+        },
+        {
+          "request": 16,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 11.896
+        },
+        {
+          "request": 17,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 24.747
+        },
+        {
+          "request": 18,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 31.166
+        },
+        {
+          "request": 19,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 32.147
+        },
+        {
+          "request": 20,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 31.044
+        },
+        {
+          "request": 21,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 31.016
+        },
+        {
+          "request": 22,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 9.169
+        },
+        {
+          "request": 23,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 8.208
+        },
+        {
+          "request": 24,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 29.588
+        },
+        {
+          "request": 25,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 30.425
+        },
+        {
+          "request": 26,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 48.326
+        },
+        {
+          "request": 27,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 8.987
+        },
+        {
+          "request": 28,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 19.839
+        },
+        {
+          "request": 29,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 30.743
+        },
+        {
+          "request": 30,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 7.992
+        },
+        {
+          "request": 31,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 7.548
+        },
+        {
+          "request": 32,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 7.374
+        },
+        {
+          "request": 33,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 7.145
+        },
+        {
+          "request": 34,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 31.644
+        },
+        {
+          "request": 35,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 8.064
+        },
+        {
+          "request": 36,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 22.645
+        },
+        {
+          "request": 37,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 31.87
+        },
+        {
+          "request": 38,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 8.095
+        },
+        {
+          "request": 39,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 7.91
+        },
+        {
+          "request": 40,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 7.723
+        },
+        {
+          "request": 41,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 7.725
+        },
+        {
+          "request": 42,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 13.78
+        },
+        {
+          "request": 43,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 32.182
+        },
+        {
+          "request": 44,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 31.216
+        },
+        {
+          "request": 45,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 8.37
+        },
+        {
+          "request": 46,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 22.156
+        },
+        {
+          "request": 47,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 7.817
+        },
+        {
+          "request": 48,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 22.92
+        },
+        {
+          "request": 49,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 8.352
+        },
+        {
+          "request": 50,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 8.466
+        },
+        {
+          "request": 51,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 7.49
+        },
+        {
+          "request": 52,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 21.687
+        },
+        {
+          "request": 53,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 31.346
+        },
+        {
+          "request": 54,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 30.947
+        },
+        {
+          "request": 55,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 8.222
+        },
+        {
+          "request": 56,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 8.144
+        },
+        {
+          "request": 57,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 29.127
+        },
+        {
+          "request": 58,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 8.218
+        },
+        {
+          "request": 59,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 8.334
+        },
+        {
+          "request": 60,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 29.504
+        },
+        {
+          "request": 61,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 31.168
+        },
+        {
+          "request": 62,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 7.783
+        },
+        {
+          "request": 63,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 22.242
+        },
+        {
+          "request": 64,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 31.724
+        },
+        {
+          "request": 65,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 30.868
+        },
+        {
+          "request": 66,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 30.911
+        },
+        {
+          "request": 67,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 30.88
+        },
+        {
+          "request": 68,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 31.019
+        },
+        {
+          "request": 69,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 30.938
+        },
+        {
+          "request": 70,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 8.416
+        },
+        {
+          "request": 71,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 7.403
+        },
+        {
+          "request": 72,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 7.351
+        },
+        {
+          "request": 73,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 7.171
+        },
+        {
+          "request": 74,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 8.269
+        },
+        {
+          "request": 75,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 8.258
+        },
+        {
+          "request": 76,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 7.314
+        },
+        {
+          "request": 77,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 7.135
+        },
+        {
+          "request": 78,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 29.818
+        },
+        {
+          "request": 79,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 32.021
+        },
+        {
+          "request": 80,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 29.48
+        },
+        {
+          "request": 81,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 31.134
+        },
+        {
+          "request": 82,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 30.85
+        },
+        {
+          "request": 83,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 7.768
+        },
+        {
+          "request": 84,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 7.442
+        },
+        {
+          "request": 85,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 31.842
+        },
+        {
+          "request": 86,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 30.886
+        },
+        {
+          "request": 87,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 30.474
+        },
+        {
+          "request": 88,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 7.933
+        },
+        {
+          "request": 89,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 23.308
+        },
+        {
+          "request": 90,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 8.2
+        },
+        {
+          "request": 91,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 7.81
+        },
+        {
+          "request": 92,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 7.294
+        },
+        {
+          "request": 93,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 23.281
+        },
+        {
+          "request": 94,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 31.175
+        },
+        {
+          "request": 95,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 7.719
+        },
+        {
+          "request": 96,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 38.134
+        },
+        {
+          "request": 97,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 30.967
+        },
+        {
+          "request": 98,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 8.618
+        },
+        {
+          "request": 99,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 22.862
+        }
+      ]
+    },
+    {
+      "clients": 10,
+      "requests": 100,
+      "seconds": 0.5659473000005164,
+      "requestsPerSecond": 176.69489721023274,
+      "p50_ms": 52.397999999999996,
+      "p95_ms": 73.368,
+      "statuses": {
+        "200": 100
+      },
+      "errorRate": 0.0,
+      "raw": [
+        {
+          "request": 0,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 52.198
+        },
+        {
+          "request": 1,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 45.709
+        },
+        {
+          "request": 2,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 80.752
+        },
+        {
+          "request": 3,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 62.758
+        },
+        {
+          "request": 4,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 40.056
+        },
+        {
+          "request": 5,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 52.215
+        },
+        {
+          "request": 6,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 48.635
+        },
+        {
+          "request": 7,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 53.375
+        },
+        {
+          "request": 8,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 52.614
+        },
+        {
+          "request": 9,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 63.637
+        },
+        {
+          "request": 10,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 51.282
+        },
+        {
+          "request": 11,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 56.9
+        },
+        {
+          "request": 12,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 57.265
+        },
+        {
+          "request": 13,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 45.634
+        },
+        {
+          "request": 14,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 59.85
+        },
+        {
+          "request": 15,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 64.394
+        },
+        {
+          "request": 16,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 53.513
+        },
+        {
+          "request": 17,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 59.677
+        },
+        {
+          "request": 18,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 47.92
+        },
+        {
+          "request": 19,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 54.501
+        },
+        {
+          "request": 20,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 48.152
+        },
+        {
+          "request": 21,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 81.495
+        },
+        {
+          "request": 22,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 47.382
+        },
+        {
+          "request": 23,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 41.911
+        },
+        {
+          "request": 24,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 73.341
+        },
+        {
+          "request": 25,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 44.652
+        },
+        {
+          "request": 26,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 62.214
+        },
+        {
+          "request": 27,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 62.609
+        },
+        {
+          "request": 28,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 45.394
+        },
+        {
+          "request": 29,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 61.797
+        },
+        {
+          "request": 30,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 51.364
+        },
+        {
+          "request": 31,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 46.013
+        },
+        {
+          "request": 32,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 80.915
+        },
+        {
+          "request": 33,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 34.269
+        },
+        {
+          "request": 34,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 48.09
+        },
+        {
+          "request": 35,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 52.055
+        },
+        {
+          "request": 36,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 58.08
+        },
+        {
+          "request": 37,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 74.48
+        },
+        {
+          "request": 38,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 69.221
+        },
+        {
+          "request": 39,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 47.081
+        },
+        {
+          "request": 40,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 47.955
+        },
+        {
+          "request": 41,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 43.134
+        },
+        {
+          "request": 42,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 69.901
+        },
+        {
+          "request": 43,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 57.36
+        },
+        {
+          "request": 44,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 72.261
+        },
+        {
+          "request": 45,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 51.363
+        },
+        {
+          "request": 46,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 40.201
+        },
+        {
+          "request": 47,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 71.681
+        },
+        {
+          "request": 48,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 39.954
+        },
+        {
+          "request": 49,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 69.927
+        },
+        {
+          "request": 50,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 50.188
+        },
+        {
+          "request": 51,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 50.118
+        },
+        {
+          "request": 52,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 50.126
+        },
+        {
+          "request": 53,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 64.594
+        },
+        {
+          "request": 54,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 64.679
+        },
+        {
+          "request": 55,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 37.806
+        },
+        {
+          "request": 56,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 64.103
+        },
+        {
+          "request": 57,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 49.392
+        },
+        {
+          "request": 58,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 55.857
+        },
+        {
+          "request": 59,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 61.219
+        },
+        {
+          "request": 60,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 55.27
+        },
+        {
+          "request": 61,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 54.876
+        },
+        {
+          "request": 62,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 54.984
+        },
+        {
+          "request": 63,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 49.039
+        },
+        {
+          "request": 64,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 44.455
+        },
+        {
+          "request": 65,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 61.669
+        },
+        {
+          "request": 66,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 62.111
+        },
+        {
+          "request": 67,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 61.532
+        },
+        {
+          "request": 68,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 61.148
+        },
+        {
+          "request": 69,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 66.036
+        },
+        {
+          "request": 70,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 49.759
+        },
+        {
+          "request": 71,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 54.851
+        },
+        {
+          "request": 72,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 55.3
+        },
+        {
+          "request": 73,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 54.542
+        },
+        {
+          "request": 74,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 44.435
+        },
+        {
+          "request": 75,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 52.56
+        },
+        {
+          "request": 76,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 57.607
+        },
+        {
+          "request": 77,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 67.827
+        },
+        {
+          "request": 78,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 57.419
+        },
+        {
+          "request": 79,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 52.236
+        },
+        {
+          "request": 80,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 80.07
+        },
+        {
+          "request": 81,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 47.225
+        },
+        {
+          "request": 82,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 73.368
+        },
+        {
+          "request": 83,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 69.059
+        },
+        {
+          "request": 84,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 52.12
+        },
+        {
+          "request": 85,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 43.522
+        },
+        {
+          "request": 86,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 65.779
+        },
+        {
+          "request": 87,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 50.064
+        },
+        {
+          "request": 88,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 49.105
+        },
+        {
+          "request": 89,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 49.372
+        },
+        {
+          "request": 90,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 49.399
+        },
+        {
+          "request": 91,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 44.33
+        },
+        {
+          "request": 92,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 43.802
+        },
+        {
+          "request": 93,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 43.664
+        },
+        {
+          "request": 94,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 46.784
+        },
+        {
+          "request": 95,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 40.987
+        },
+        {
+          "request": 96,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 25.505
+        },
+        {
+          "request": 97,
+          "route": "/api/projects?q=React&size=12",
+          "status": 200,
+          "ms": 25.623
+        },
+        {
+          "request": 98,
+          "route": "/api/projects?sort=price-asc&size=12",
+          "status": 200,
+          "ms": 24.795
+        },
+        {
+          "request": 99,
+          "route": "/api/projects?size=12",
+          "status": 200,
+          "ms": 24.57
+        }
+      ]
+    }
+  ]
+}

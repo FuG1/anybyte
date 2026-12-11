@@ -1,0 +1,1 @@
+2026-12-11: real GitHub OAuth callback returned profile?github=connected. UI showed a connected account and loaded the authorized repository list. The link remained after reload. Local application account was a demo account. No account identifiers, tokens, authorization codes or repository names are included.

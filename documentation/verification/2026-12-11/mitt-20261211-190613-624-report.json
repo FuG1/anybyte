@@ -1,0 +1,103 @@
+{
+  "Status": "partial",
+  "Provider": "Selectel Token Factory",
+  "Model": "qwen3.8-27b",
+  "Findings": [
+    {
+      "Severity": "medium",
+      "Category": "correctness",
+      "Title": "Нет ограничения на количество зарегистрированных обработчиков — риск утечки памяти",
+      "Path": "src/index.ts",
+      "StartLine": 66,
+      "EndLine": 73,
+      "Evidence": "\t\ton<Key extends keyof Events>(type: Key, handler: GenericEventHandler) {\n\t\t\tconst handlers: Array<GenericEventHandler> | undefined = all!.get(type);\n\t\t\tif (handlers) {\n\t\t\t\thandlers.push(handler);\n\t\t\t} else {\n\t\t\t\tall!.set(type, [handler] as EventHandlerList<Events[keyof Events]>);\n\t\t\t}\n\t\t},",
+      "Explanation": "Метод on() безограниченно добавляет обработчики в Map. В отличие от Node.js EventEmitter (maxListeners=10, console.warn), mitt не предупреждает и не ограничивает. В SPA или server-side приложениях, где обработчики регистрируются в циклах или в компонентах без вызова off() при размонтировании, Map растёт бесконечно, вызывая утечку памяти и деградацию производительности emit() (линейный прогон по всем подписчикам).",
+      "Impact": "Утечка памяти в long-running приложениях; деградация emit() при большом числе подписчиков; отсутствие раннего предупреждения о возможной ошибке разработчика (забытый off()).",
+      "Recommendation": "Добавить опциональный параметр maxListeners при создании mitt (default: без лимита, для backwards-compat). При превышении выводить console.warn, как в Node.js EventEmitter. Альтернативно — документировать в README требование к разработчику явно вызывать off() и привести пример с React useEffect cleanup.",
+      "Confidence": "high",
+      "Effort": "2–4 часа: добавить параметр, счётчик, warning; обновить README и типы."
+    },
+    {
+      "Severity": "medium",
+      "Category": "correctness",
+      "Title": "Исключение в одном обработчике блокирует все последующие, включая wildcard",
+      "Path": "src/index.ts",
+      "StartLine": 106,
+      "EndLine": 106,
+      "Evidence": "\t\t\t\t(handlers as EventHandlerList<Events[keyof Events]>)",
+      "Explanation": "В emit() вызов handler(evt!) в .map() не обёрнут в try/catch. Если один из type-matched обработчиков бросает исключение, оно всплывает наружу и wildcard-обработчики (блок all.get('*')) не выполняются. Хотя это совпадает с поведением Node.js EventEmitter, для библиотечного кода, где emit() может вызываться из deep call stack (React, Vue, Web Components), необработанный throw в одном подписчике нарушает работу незнакомых разработчику подписчиков на '*'.",
+      "Impact": "Один баг в подписчике приводит к пропуску всех wildcard-наблюдателей (логирование, аналитика, debug) и нарушает инвариант «все подписчики вызываются».",
+      "Recommendation": "Обернуть вызов каждого handler в try/catch с console.error(err) (или forward в optional onerror-колбэк). Это сохранит изоляцию обработчиков. Альтернативно — явно задокументировать в README, что исключение в обработчике прерывает emit, и привести пример try/catch на стороне пользователя.",
+      "Confidence": "medium",
+      "Effort": "30 минут: try/catch + тест; или 15 минут на документацию."
+    },
+    {
+      "Severity": "low",
+      "Category": "maintainability",
+      "Title": "CI использует Node.js 14 (EOL с апреля 2023)",
+      "Path": ".github/workflows/main.yml",
+      "StartLine": 15,
+      "EndLine": 18,
+      "Evidence": "      - uses: actions/checkout@v2\n      - uses: actions/setup-node@v2\n        with:\n          node-version: 14",
+      "Explanation": "Node.js 14 не получает security patches. CI на EOL-версии означает: (1) тесты не проверяют совместимость с актуальными LTS (18/20/22), (2) уязвимости в runtime не патчатся, (3) разработчики на актуальном Node могут столкнуться с различиями в поведении (structuredClone, top-level await, fetch). Для библиотеки, заявляющей поддержку «any JavaScript runtime», тестирование на актуальном LTS критично.",
+      "Impact": "Сборка и тесты на EOL runtime; отсутствие гарантии совместимости с актуальными Node; потенциальные уязвимости в самом runtime CI.",
+      "Recommendation": "Обновить node-version до 20 (или добавить matrix [18, 20, 22]). Обновить actions/checkout@v2→v4 и actions/setup-node@v2→v4, так как v2-действия тоже устарели.",
+      "Confidence": "high",
+      "Effort": "10 минут: правка YAML workflow."
+    }
+  ],
+  "Summaries": [
+    "Мини-библиотека mitt (event emitter, ~200 байт) в целом корректна и соответствует своей миссии. Основные замечания касаются надёжности в длительном исполнении (отсутствие лимита подписчиков), воспроизводимости сборки (нет lockfile) и устаревшего окружения CI (Node 14 EOL). Критических уязвимостей безопасности не обнаружено."
+  ],
+  "Recommendations": [
+    "Закоммитить package-lock.json и заменить npm install на npm ci в CI для воспроизводимости.",
+    "Обновить CI на Node.js 20 LTS и actions/* → v4.",
+    "Добавить опциональный maxListeners с console.warn по аналогии с Node.js EventEmitter.",
+    "Обернуть вызовы handler в emit() в try/catch или задокументировать поведение при исключении.",
+    "Рассмотреть добавление .forEach() вместо .map() в emit() для удаления лишнего промежуточного массива (микроскопично, но бесплатно)."
+  ],
+  "Assumptions": [
+    "Код рассматривается как публичная npm-библиотека, используемая как зависимость в SPA и server-side приложениях.",
+    "Отсутствие lockfile подтверждено флагом facts.lockfile=false; конкретный файл не передан.",
+    "Поведение emit() при исключении в обработчике не обёрнуто в try/catch — проверено по коду, но runtime-поведение не запускалось.",
+    "Node.js 14 официально EOL с 30 апреля 2023; актуальность security-патчей не проверялась отдельно.",
+    "Библиотека намеренно минималистична (~200 байт), поэтому некоторые замечания являются trade-off'ами, а не багами."
+  ],
+  "Errors": [
+    "Отклонено выводов без корректной ссылки и цитаты: 1."
+  ],
+  "CompletedBatches": 1,
+  "TotalBatches": 1,
+  "ReviewedFiles": 8,
+  "ReviewedCharacters": 21037,
+  "EligibleFiles": 8,
+  "ExcludedFiles": 5,
+  "TruncatedFiles": 0,
+  "RedactedLines": 0,
+  "ReviewedPaths": [
+    "LICENSE",
+    "README.md",
+    "package.json",
+    "test/index_test.ts",
+    "test/test-types-compilation.ts",
+    ".github/workflows/compressed-size.yml",
+    ".github/workflows/main.yml",
+    "src/index.ts"
+  ],
+  "ReviewedRanges": [
+    "LICENSE:1–22",
+    "README.md:1–120",
+    "README.md:121–206",
+    "package.json:1–86",
+    "test/index_test.ts:1–120",
+    "test/index_test.ts:121–205",
+    "test/test-types-compilation.ts:1–79",
+    ".github/workflows/compressed-size.yml:1–13",
+    ".github/workflows/main.yml:1–26",
+    "src/index.ts:1–120",
+    "src/index.ts:121–124"
+  ],
+  "SnapshotSha256": "306bc684fafb991ceff63212e352589e22f890a9d4e357a352c4d4bcfe0ff374",
+  "RejectedFindings": 1,
+  "ReasoningCharacters": 0
+}

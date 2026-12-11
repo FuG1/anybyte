@@ -12,6 +12,12 @@ public static class CodeAuditSchema
         var ids = new JsonArray();
         foreach (var id in chunks.Select(x => x.Id).Distinct()) ids.Add(id);
         schema["properties"]!["findings"]!["items"]!["properties"]!["chunkId"]!["enum"] = ids;
+        // Quote an actual short source line, rather than asking the model to retype punctuation.
+        // The resolver still checks that this quote belongs to the selected chunk and line range.
+        var quotes = new JsonArray();
+        foreach (var line in chunks.SelectMany(x => x.Content.Split('\n')).Select(x => x.Trim())
+            .Where(x => x.Length is >= 5 and <= 500 && !x.Contains("[REDACTED")).Distinct()) quotes.Add(line);
+        if (quotes.Count > 0) schema["properties"]!["findings"]!["items"]!["properties"]!["evidence"]!["enum"] = quotes;
         return JsonSerializer.SerializeToElement(schema);
     }
 

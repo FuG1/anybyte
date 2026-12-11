@@ -1,0 +1,64 @@
+{
+  "Status": "partial",
+  "Provider": "Selectel Token Factory",
+  "Model": "qwen3.8-27b",
+  "Findings": [
+    {
+      "Severity": "medium",
+      "Category": "correctness",
+      "Title": "README обещает возврат default при undefined/null key, но код бросает TypeError",
+      "Path": "index.js",
+      "StartLine": 1,
+      "EndLine": 8,
+      "Evidence": "export default function dlv(obj, key, def, p, undef) {\n\tkey = key.split ? key.split('.') : key;\n\tfor (p = 0; p < key.length; p++) {\n\t\tobj = obj ? obj[key[p]] : undef;\n\t}\n\treturn obj === undef ? def : obj;\n}\n",
+      "Explanation": "При key = undefined выражение key.split вызывает TypeError (Cannot read properties of undefined), поскольку обращение к свойству undefined запрещено. Аналогично для key = null. README (строка 60) утверждает: delve(obj, undefined, 'foo') === 'foo'. Тесты (test.js строки 65-66) подтверждают, что код действительно бросает исключение. Разработчик, опираясь на документацию, напишет вызов без try/catch и получит неконтролируемый сбой.",
+      "Impact": "Разработчики, следящие за README, не будут оборачивать вызов в try/catch при передаче undefined/null key, что приведёт к необработанным исключениям в рантайме.",
+      "Recommendation": "Либо исправить реализацию: key = key ? (key.split ? key.split('.') : key) : []; — тогда undefined/null key корректно вернёт def. Либо исправить README: убрать строки 58-60 или пометить, что undefined/null key вызывает TypeError. Также обновить тесты, если меняетcя поведение. Проверка: npx node test после правки.",
+      "Confidence": "high",
+      "Effort": "5 минут: добавить guard на строку 2 или поправить 3 строки README и 2 строки теста"
+    }
+  ],
+  "Summaries": [
+    "dlv — микробблиотека (120 байт) для безопасного получения значения по dot-path. Код минималистичен, но README содержит недостоверное описание поведения при undefined/null ключах. Основные замечания: несоответствие документации и реализации, устаревший npm lifecycle-скрипт, CI на EOL Node 6, отсутствие lockfile."
+  ],
+  "Recommendations": [
+    "Добавить package-lock.json и закоммитить его: npm install --package-lock-only. Для библиотеки с единственным devDependency влияние минимально, но гарантирует воспроизводимость сборки.",
+    "Перейти с Travis CI на GitHub Actions для поддержки бесплатных CI-машин и современных версий Node.js.",
+    "Заменить prepublish на prepublishOnly или prepare в package.json.",
+    "По возможности, использовать опциональную цепочку (key?.split?.('.') ?? []) вместо ключевого слова key.split для защиты от null/undefined, сохраняя размер."
+  ],
+  "Assumptions": [
+    "Пакет распространяется без runtime-зависимостей (только devDependency microbundle), поэтому отсутствие lockfile имеет минимальное влияние на безопасность конечных потребителей.",
+    "Функция dlv используется только для чтения (get), поэтому доступ к __proto__ через key path не позволяет модифицировать прототип и не является уязвимостью prototype pollution в классическом смысле.",
+    "CI (Travis) фактически не выполняется: бесплатный tier Travis CI для публичных репозиториев ограничен, репозиторий может не иметь квоты.",
+    "Размер 120 байт — заявленная цель проекта, поэтому использование параметров p и undef как «внешних» переменных и отсутствие guard на null/undefined key являются осознанным компромиссом."
+  ],
+  "Errors": [
+    "Отклонено выводов без корректной ссылки и цитаты: 2."
+  ],
+  "CompletedBatches": 1,
+  "TotalBatches": 1,
+  "ReviewedFiles": 5,
+  "ReviewedCharacters": 4924,
+  "EligibleFiles": 5,
+  "ExcludedFiles": 1,
+  "TruncatedFiles": 0,
+  "RedactedLines": 0,
+  "ReviewedPaths": [
+    "README.md",
+    "package.json",
+    "test.js",
+    ".travis.yml",
+    "index.js"
+  ],
+  "ReviewedRanges": [
+    "README.md:1–77",
+    "package.json:1–31",
+    "test.js:1–78",
+    ".travis.yml:1–4",
+    "index.js:1–8"
+  ],
+  "SnapshotSha256": "380e0217d31ff4adef517267d839d445bdb11b91e9db784f6d0232cc37e54761",
+  "RejectedFindings": 2,
+  "ReasoningCharacters": 0
+}

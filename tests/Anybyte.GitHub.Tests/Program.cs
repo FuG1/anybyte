@@ -25,7 +25,8 @@ using System.Text.Json;
 
 if (args.Contains("--probe-selectel"))
 {
-    await SelectelProbe.RunAsync(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../")), args.Contains("--large-sample"), args.Contains("--representative-sample"));
+    var archiveIndex = Array.IndexOf(args, "--public-archive");
+    await SelectelProbe.RunAsync(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../")), args.Contains("--large-sample"), args.Contains("--representative-sample"), args.Contains("--direct-network"), archiveIndex >= 0 ? args[archiveIndex + 1] : null);
     return;
 }
 

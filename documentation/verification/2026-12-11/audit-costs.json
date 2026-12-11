@@ -1,0 +1,74 @@
+[
+  {
+    "project": "clsx",
+    "run": "20261211-190011-904",
+    "status": "completed",
+    "prompt": 10624,
+    "completion": 4961,
+    "cached": 0,
+    "cost": 1.35131,
+    "files": 14,
+    "findings": 5,
+    "rejected": 0
+  },
+  {
+    "project": "nanoid",
+    "run": "20261211-190058-059",
+    "status": "partial",
+    "prompt": 50823,
+    "completion": 25945,
+    "cached": 0,
+    "cost": 6.920183,
+    "files": 14,
+    "findings": 2,
+    "rejected": 5
+  },
+  {
+    "project": "dlv",
+    "run": "20261211-190526-865",
+    "status": "partial",
+    "prompt": 3504,
+    "completion": 5294,
+    "cached": 0,
+    "cost": 1.199188,
+    "files": 5,
+    "findings": 1,
+    "rejected": 2
+  },
+  {
+    "project": "mitt",
+    "run": "20261211-190613-624",
+    "status": "partial",
+    "prompt": 10843,
+    "completion": 4256,
+    "cached": 0,
+    "cost": 1.212869,
+    "files": 8,
+    "findings": 3,
+    "rejected": 1
+  },
+  {
+    "project": "mitt",
+    "run": "20261211-191003-809",
+    "status": "completed",
+    "prompt": 10843,
+    "completion": 5428,
+    "cached": 9600,
+    "cost": 1.186461,
+    "files": 8,
+    "findings": 4,
+    "rejected": 0
+  },
+  {
+    "project": "dlv",
+    "run": "20261211-191108-214",
+    "status": "completed",
+    "prompt": 3531,
+    "completion": 4205,
+    "cached": 0,
+    "cost": 0.975691,
+    "files": 5,
+    "findings": 4,
+    "rejected": 0
+  }
+]
