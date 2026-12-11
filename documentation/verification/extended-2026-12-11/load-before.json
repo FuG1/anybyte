@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-11",
+  "fixture": {
+    "projects": 10000,
+    "sellers": 200,
+    "postgres": "18",
+    "security": "rate limiter, auth, CSRF unchanged",
+    "backgroundWorkers": false
+  },
+  "host": {
+    "os": "Windows",
+    "logicalCpu": 16,
+    "ramBytes": 33409622016
+  },
+  "criteria": {
+    "normalP95Ms": 500,
+    "unexpectedErrorRateMax": 0.01,
+    "soakMinutes": 10,
+    "ratePerClient": 3,
+    "description": "p95 end-to-end including scheduling delay; 429 reported separately; stress is diagnostic"
+  },
+  "phases": [
+    {
+      "phase": "warmup",
+      "clients": 5,
+      "durationSeconds": 30,
+      "elapsedSeconds": 29.874998700000106,
+      "plannedRps": 15,
+      "requests": 450,
+      "achievedRps": 15.062762161726836,
+      "p50Ms": 208.54,
+      "p95Ms": 402.96,
+      "p99Ms": 529.98,
+      "unexpectedErrors": 0,
+      "unexpectedErrorRate": 0.0,
+      "statuses": {
+        "200": 450
+      },
+      "dropped": 0,
+      "maxSchedulingLagMs": 321.125
+    },
+    {
+      "phase": "baseline",
+      "clients": 1,
+      "durationSeconds": 30,
+      "elapsedSeconds": 29.670297100000425,
+      "plannedRps": 3,
+      "requests": 90,
+      "achievedRps": 3.0333366631505254,
+      "p50Ms": 181.21,
+      "p95Ms": 339.22,
+      "p99Ms": 351.33,
+      "unexpectedErrors": 0,
+      "unexpectedErrorRate": 0.0,
+      "statuses": {
+        "200": 90
+      },
+      "dropped": 0,
+      "maxSchedulingLagMs": 18.022
+    },
+    {
+      "phase": "normal",
+      "clients": 10,
+      "durationSeconds": 60,
+      "elapsedSeconds": 60.048194899999544,
+      "plannedRps": 30,
+      "requests": 1800,
+      "achievedRps": 29.975921890701393,
+      "p50Ms": 210.48,
+      "p95Ms": 413.94,
+      "p99Ms": 481.7,
+      "unexpectedErrors": 0,
+      "unexpectedErrorRate": 0.0,
+      "statuses": {
+        "200": 1800
+      },
+      "dropped": 0,
+      "maxSchedulingLagMs": 279.137
+    },
+    {
+      "phase": "peak",
+      "clients": 25,
+      "durationSeconds": 60,
+      "elapsedSeconds": 61.25061050000022,
+      "plannedRps": 75,
+      "requests": 4500,
+      "achievedRps": 27.33033983391878,
+      "p50Ms": 1955.45,
+      "p95Ms": 2793.46,
+      "p99Ms": 3199.09,
+      "unexpectedErrors": 3565,
+      "unexpectedErrorRate": 0.7922222222222223,
+      "statuses": {
+        "0": 2826,
+        "500": 739,
+        "200": 935
+      },
+      "dropped": 2826,
+      "maxSchedulingLagMs": 3133.776933333138
+    }
+  ]
+}

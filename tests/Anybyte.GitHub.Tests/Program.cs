@@ -23,6 +23,12 @@ using Microsoft.Extensions.Hosting;
 using System.Net;
 using System.Text.Json;
 
+if (args.Contains("--load-fixture"))
+{
+    await LoadFixture.RunAsync();
+    return;
+}
+
 if (args.Contains("--probe-selectel"))
 {
     var archiveIndex = Array.IndexOf(args, "--public-archive");

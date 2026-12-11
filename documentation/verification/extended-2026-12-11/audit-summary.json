@@ -1,0 +1,74 @@
+[
+  {
+    "project": "p-queue",
+    "attempt": "p-queue.log",
+    "run": "20261211-192339-476",
+    "status": "partial",
+    "completedBatches": 6,
+    "totalBatches": 7,
+    "reviewedFiles": 17,
+    "reviewedCharacters": 199854,
+    "eligibleFiles": 21,
+    "excludedFiles": 6,
+    "truncatedFiles": 5,
+    "findings": 23,
+    "rejected": 1,
+    "seconds": 419.6,
+    "prompt": 117218,
+    "completion": 46460,
+    "cached": 0,
+    "cost": 13.204518,
+    "errors": [
+      "Поток Selectel оборвался до готового ответа. Пакет не проанализирован.",
+      "Отклонено выводов без корректной ссылки и цитаты: 1."
+    ]
+  },
+  {
+    "project": "ky",
+    "attempt": "ky.log",
+    "run": "20261211-192537-999",
+    "status": "partial",
+    "completedBatches": 8,
+    "totalBatches": 9,
+    "reviewedFiles": 48,
+    "reviewedCharacters": 309724,
+    "eligibleFiles": 104,
+    "excludedFiles": 12,
+    "truncatedFiles": 61,
+    "findings": 26,
+    "rejected": 2,
+    "seconds": 445,
+    "prompt": 150873,
+    "completion": 49645,
+    "cached": 0,
+    "cost": 14.903933,
+    "errors": [
+      "Часть пакетов не отправлена из-за лимита запросов.",
+      "Отклонено выводов без корректной ссылки и цитаты: 2."
+    ]
+  },
+  {
+    "project": "p-queue",
+    "attempt": "p-queue-repeat.log",
+    "run": "20261211-193406-620",
+    "status": "partial",
+    "completedBatches": 6,
+    "totalBatches": 7,
+    "reviewedFiles": 17,
+    "reviewedCharacters": 199854,
+    "eligibleFiles": 21,
+    "excludedFiles": 6,
+    "truncatedFiles": 5,
+    "findings": 21,
+    "rejected": 3,
+    "seconds": 407.6,
+    "prompt": 117218,
+    "completion": 47423,
+    "cached": 113600,
+    "cost": 10.233456,
+    "errors": [
+      "Модель исчерпала лимит выходных токенов до готового отчёта. Уменьшите MaxBatchCharacters или увеличьте MaxOutputTokens на сервере.",
+      "Отклонено выводов без корректной ссылки и цитаты: 3."
+    ]
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {"title":"Акселератор РТУ МИРЭА","url":"https://project.mirea.ru/","accessed":"11.12.2026","supports":"Наличие университетского сообщества проектных команд; не подтверждает партнёрство Anybyte или конверсию."},
+    {"title":"Правила и этикет / Хабр","url":"https://habr.com/ru/docs/help/rules/","accessed":"11.12.2026","supports":"Ограничения рекламных публикаций; регулярное бесплатное продвижение не гарантировано."}
+  ],
+  "monthly12": {"qualifiedTotal":650,"paid":50,"organic":600,"adBudget":8000,"cpc":30,"paidClickToQualified":0.1875,"organicReach":30000,"organicCtr":0.05,"visitToQualified":0.4,"auditConversion":0.1},
+  "channels": [
+    {"channel":"Сообщества проектных команд и выпускников","placements":12,"uniqueReachAfterDedup":12000,"ctr":0.05,"qualifiedRate":0.4,"qualified":240},
+    {"channel":"Сообщества независимых разработчиков","placements":10,"uniqueReachAfterDedup":10000,"ctr":0.05,"qualifiedRate":0.4,"qualified":200},
+    {"channel":"Материалы с разбором кода и рекомендации","placements":8,"uniqueReachAfterDedup":8000,"ctr":0.05,"qualifiedRate":0.4,"qualified":160}
+  ],
+  "sensitivity": [
+    {"name":"Целевой","organicReach":30000,"ctr":0.05,"qualifiedRate":0.4,"paid":50,"audits":65,"monthlyOperating":21215},
+    {"name":"Охват вдвое ниже","organicReach":15000,"ctr":0.05,"qualifiedRate":0.4,"paid":50,"audits":35,"monthlyOperating":-115},
+    {"name":"Снижение всех конверсий","organicReach":15000,"ctr":0.03,"qualifiedRate":0.25,"paid":25,"audits":13.75,"monthlyOperating":-15223.75}
+  ],
+  "laborScenario":{"hours":40,"hourlyRate":700,"monthlyCost":28000,"fixedCostsWithLabor":53000,"breakEvenAudits":75,"operatingAt65":-6785},
+  "status":"Все охваты и конверсии являются плановыми допущениями. Публикации, договорённости, интервью и продажи этим расчётом не подтверждаются."
+}

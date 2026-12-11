@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-11",
+  "fixture": {
+    "projects": 10000,
+    "sellers": 200,
+    "postgres": "18",
+    "security": "rate limiter, auth, CSRF unchanged",
+    "backgroundWorkers": false
+  },
+  "host": {
+    "os": "Windows",
+    "logicalCpu": 16,
+    "ramBytes": 33409622016
+  },
+  "criteria": {
+    "normalP95Ms": 500,
+    "unexpectedErrorRateMax": 0.01,
+    "soakMinutes": 10,
+    "ratePerClient": 3,
+    "description": "p95 end-to-end including scheduling delay; 429 reported separately; stress is diagnostic"
+  },
+  "phases": [],
+  "plannedPhases": [
+    [
+      "warmup",
+      5,
+      30
+    ],
+    [
+      "baseline",
+      1,
+      30
+    ],
+    [
+      "normal",
+      10,
+      60
+    ],
+    [
+      "peak",
+      25,
+      60
+    ],
+    [
+      "stress",
+      50,
+      60
+    ],
+    [
+      "soak",
+      10,
+      600
+    ],
+    [
+      "recovery",
+      10,
+      30
+    ]
+  ]
+}

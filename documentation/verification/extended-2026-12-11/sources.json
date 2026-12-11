@@ -1,0 +1,20 @@
+[
+  {
+    "repository": "sindresorhus/p-queue",
+    "sha": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8",
+    "sha256": "94979bee018cb31886ffc149decc971e01fcd71675539fc4b7de3dd4dc8406b8",
+    "license": "MIT",
+    "zipBytes": 79668,
+    "files": 27,
+    "uncompressedBytes": 315700
+  },
+  {
+    "repository": "sindresorhus/ky",
+    "sha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+    "sha256": "6b08ba7a177c874b5c37f108753ccac659d452bff0c2ac075a47aeba11c119e2",
+    "license": "MIT",
+    "zipBytes": 476474,
+    "files": 116,
+    "uncompressedBytes": 1397990
+  }
+]

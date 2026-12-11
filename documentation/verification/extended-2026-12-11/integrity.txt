@@ -1,0 +1,19 @@
+ projects | approved | negative_prices
+----------+----------+-----------------
+    10000 |    10000 |               0
+(1 row)
+
+ users
+-------
+   200
+(1 row)
+
+ orphan_tags
+-------------
+           0
+(1 row)
+
+ project_views
+---------------
+           806
+(1 row)
