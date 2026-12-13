@@ -45,11 +45,15 @@ void Check(bool condition, string name)
 }
 string? Error(Uri uri) => QueryHelpers.ParseQuery(uri.Query)["error"];
 
-await RequestCancellationChecks.RunAsync(Check);
-SmtpFailureChecks.Run(Check);
-EmailTemplateChecks.Run(Check);
-await TrustedProxyChecks.RunAsync(Check);
-await OwnerRoleChecks.CheckBootstrapAsync(Check);
+var migrationsOnly = args.Contains("--migrations-only");
+if (!migrationsOnly)
+{
+    await RequestCancellationChecks.RunAsync(Check);
+    SmtpFailureChecks.Run(Check);
+    EmailTemplateChecks.Run(Check);
+    await TrustedProxyChecks.RunAsync(Check);
+    await OwnerRoleChecks.CheckBootstrapAsync(Check);
+}
 
 var serveUi = args.Contains("--serve-ui");
 var repositoryRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
@@ -133,8 +137,16 @@ app.MapHub<ChatHub>("/hubs/chat");
 app.MapFallbackToController("{*path:nonfile}", "Index", "Spa");
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    await DatabaseMigrations.ApplyAsync(scope.ServiceProvider.GetRequiredService<AppDb>());
-    if (postgresTest) await BackendHardeningChecks.PostgreSqlLegacyAsync(scope.ServiceProvider.GetRequiredService<AppDb>(), Check);
+    var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+    if (migrationsOnly)
+    {
+        await MigrationChecks.RunAsync(db, Check);
+        Console.WriteLine($"Clean deployment: {passed} checks passed.");
+        return;
+    }
+
+    await DatabaseMigrations.ApplyAsync(db);
+    if (postgresTest) await BackendHardeningChecks.PostgreSqlLegacyAsync(db, Check);
 }
 await app.StartAsync();
 var origin = app.Urls.Single();

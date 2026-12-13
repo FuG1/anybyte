@@ -8,7 +8,12 @@ using Anybyte.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Anybyte.Servises;
-public sealed class ConversationsService(AppDb db, IAccessService access, IHttpContextAccessor http) : IConversationsService
+
+public sealed class ConversationsService(
+    AppDb db,
+    IAccessService access,
+    IHttpContextAccessor http,
+    IDatabaseLock locks) : IConversationsService
 {
     public async Task<IReadOnlyList<ConversationResponse>> GetAllAsync()
     {
@@ -17,7 +22,8 @@ public sealed class ConversationsService(AppDb db, IAccessService access, IHttpC
         var ct = http.HttpContext?.RequestAborted ?? default;
         var staff = user.Staff();
         var query = db.Conversations.AsNoTracking().Where(x => x.BuyerId == user.Id || x.SellerId == user.Id && (!x.Support || staff));
-        if (!string.IsNullOrWhiteSpace(page.Q)) query = query.Where(x => x.Subject.Contains(page.Q)
+        if (!string.IsNullOrWhiteSpace(page.Q))
+            query = query.Where(x => x.Subject.Contains(page.Q)
             || db.Users.Any(u => u.Id == (x.BuyerId == user.Id ? x.SellerId : x.BuyerId) && u.Name.Contains(page.Q)));
         RequestPage.Headers(http.HttpContext, page, await query.CountAsync(ct));
         return await SummariesAsync(query.OrderByDescending(x => x.UpdatedAt).ThenBy(x => x.Id).Skip(page.Offset).Take(page.Size), user.Id, ct);
@@ -48,6 +54,7 @@ public sealed class ConversationsService(AppDb db, IAccessService access, IHttpC
         var user = await access.GetCurrentUserAsync();
         Guid sellerId;
         string subject;
+
         if (request.ProjectId != null)
         {
             var project = await db.Projects.FindAsync(request.ProjectId);
@@ -55,21 +62,44 @@ public sealed class ConversationsService(AppDb db, IAccessService access, IHttpC
                 throw new ApiException(404, "Проект недоступен");
             if (project.SellerId == user.Id)
                 throw new ApiException(400, "Это ваш проект");
+
             sellerId = project.SellerId;
             subject = project.Title;
         }
         else
         {
-            sellerId = await db.Users.Where(x => (x.Role == "Admin" || x.Role == "Owner") && !x.Blocked)
-                .OrderBy(x => x.Role == "Admin" ? 0 : 1).Select(x => x.Id).FirstOrDefaultAsync();
+            sellerId = await db.Users
+                .Where(x => (x.Role == "Admin" || x.Role == "Owner") && !x.Blocked)
+                .OrderBy(x => x.Role == "Admin" ? 0 : 1)
+                .Select(x => x.Id)
+                .FirstOrDefaultAsync();
+
             if (sellerId == Guid.Empty)
                 throw new ApiException(503, "Поддержка пока не настроена");
-            subject = string.IsNullOrWhiteSpace(request.Subject) ? "Обращение в поддержку" : request.Subject[..Math.Min(120, request.Subject.Length)];
+
+            subject = string.IsNullOrWhiteSpace(request.Subject)
+                ? "Обращение в поддержку"
+                : request.Subject[..Math.Min(120, request.Subject.Length)];
         }
 
-        if (await db.Blocks.AnyAsync(x => x.UserId == user.Id && x.BlockedId == sellerId || x.UserId == sellerId && x.BlockedId == user.Id))
+        if (await db.Blocks.AnyAsync(x =>
+            x.UserId == user.Id && x.BlockedId == sellerId ||
+            x.UserId == sellerId && x.BlockedId == user.Id))
             throw new ApiException(403, "Переписка с этим пользователем недоступна");
-        var chat = await db.Conversations.FirstOrDefaultAsync(x => x.BuyerId == user.Id && x.SellerId == sellerId && x.ProjectId == request.ProjectId && (request.ProjectId != null || x.Status == "open"));
+
+        var ct = http.HttpContext?.RequestAborted ?? default;
+
+        var lockKey = $"{user.Id}:{sellerId}:{request.ProjectId?.ToString() ?? "support"}";
+
+        await using var transaction =
+            await locks.AcquireAsync("conversation-create", lockKey, ct);
+
+        var chat = await db.Conversations.FirstOrDefaultAsync(x =>
+            x.BuyerId == user.Id &&
+            x.SellerId == sellerId &&
+            x.ProjectId == request.ProjectId &&
+            (request.ProjectId != null || x.Status == "open"), ct);
+
         if (chat == null)
         {
             chat = new()
@@ -80,9 +110,12 @@ public sealed class ConversationsService(AppDb db, IAccessService access, IHttpC
                 Support = request.ProjectId == null,
                 Subject = subject
             };
+
             db.Conversations.Add(chat);
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(ct);
         }
+
+        await transaction.CommitAsync(ct);
 
         return new ConversationCreatedResponse(chat.Id);
     }

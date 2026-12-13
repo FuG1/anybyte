@@ -132,7 +132,12 @@ namespace Anybyte.Api.Data.Migrations.Postgres
 
                     b.HasIndex("Status", "CreatedAt");
 
-                    b.ToTable("Audits");
+                    b.ToTable("Audits", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Audits_Attempts", "\"Attempts\" >= 0");
+
+                            t.HasCheckConstraint("CK_Audits_Status", "\"Status\" IN ('queued', 'running', 'completed', 'failed')");
+                        });
                 });
 
             modelBuilder.Entity("Anybyte.Models.Block", b =>
@@ -190,6 +195,11 @@ namespace Anybyte.Api.Data.Migrations.Postgres
                     b.HasKey("Id");
 
                     b.HasIndex("SellerId");
+
+                    b.HasIndex("BuyerId", "SellerId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Conversations_OpenSupport")
+                        .HasFilter("\"ProjectId\" IS NULL AND \"Support\" = TRUE AND \"Status\" = 'open'");
 
                     b.HasIndex("BuyerId", "SellerId", "ProjectId")
                         .IsUnique();
@@ -357,7 +367,10 @@ namespace Anybyte.Api.Data.Migrations.Postgres
 
                     b.HasIndex("ConversationId", "CreatedAt");
 
-                    b.ToTable("Messages");
+                    b.ToTable("Messages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Messages_Offer", "\"Offer\" IS NULL OR (CAST(\"Offer\" AS NUMERIC) > 0 AND CAST(\"Offer\" AS NUMERIC) <= 100000000)");
+                        });
                 });
 
             modelBuilder.Entity("Anybyte.Models.Notification", b =>
@@ -628,7 +641,14 @@ namespace Anybyte.Api.Data.Migrations.Postgres
 
                     b.HasIndex("Review", "Deleted", "Withdrawn");
 
-                    b.ToTable("Projects");
+                    b.ToTable("Projects", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Projects_AuditScore", "\"AuditScore\" IS NULL OR \"AuditScore\" BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("CK_Projects_Price", "CAST(\"Price\" AS NUMERIC) >= 0");
+
+                            t.HasCheckConstraint("CK_Projects_Review", "\"Review\" IN ('draft', 'pending', 'approved', 'rejected')");
+                        });
                 });
 
             modelBuilder.Entity("Anybyte.Models.ProjectTag", b =>
