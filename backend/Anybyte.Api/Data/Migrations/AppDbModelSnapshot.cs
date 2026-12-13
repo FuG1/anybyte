@@ -189,6 +189,11 @@ namespace Anybyte.Api.Data.Migrations
 
                     b.HasIndex("SellerId");
 
+                    b.HasIndex("BuyerId", "SellerId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Conversations_OpenSupport")
+                        .HasFilter("\"ProjectId\" IS NULL AND \"Support\" = TRUE AND \"Status\" = 'open'");
+
                     b.HasIndex("BuyerId", "SellerId", "ProjectId")
                         .IsUnique();
 
